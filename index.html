@@ -402,7 +402,7 @@ function rowVenta(v,c,cli=true){
   const estado=c.pagada?(c.refi?'Refinanciado':'Pagado completo'):c.atraso>0?'Atrasado '+money(c.atraso):'Próxima cuota '+fd(c.prox)+' · '+money(c.proxMonto);
   const wa=c.atraso>0?waLink(cl,c):'';
   return `<li class="item${c.atraso>0?' late':''}"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${avE(cl,estV(c))}</button><button class="main" data-act="cli" data-id="${esc(v.clienteId)}">
-<span class="nm">${esc(cli?cl.nombre:(nombreV(v)))}</span><span class="sub">${cli?esc(nombreV(v))+' · ':''}${esc(estado)}</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></button>
+<span class="nm">${esc(cli?cl.nombre:(nombreV(v)))}</span><span class="sub">${cli?esc(nombreV(v))+' · ':''}${esc(estado)}</span></button>
 <div class="side"><span class="amt">${money(c.saldo)}</span><span class="lbl">${c.pagada?'pagado':'debe'}</span>
 ${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Abonar</button>`}${wa?`<a class="lnk small" href="${esc(wa)}" target="_blank" rel="noopener">Recordar</a>`:''}</div></li>`;
 }
