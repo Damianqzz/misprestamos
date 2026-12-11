@@ -342,7 +342,7 @@ const LK='ventas-credito-v1';
 try{ruta=localStorage.getItem(LK+'-ruta')||''}catch(e){}
 const FBCFG={apiKey:"AIzaSyBbpV9g5H_PXUWZ8puSpMiNgmWMClnZ-Ig",authDomain:"misprestamos-48b5a.firebaseapp.com",projectId:"misprestamos-48b5a",storageBucket:"misprestamos-48b5a.firebasestorage.app",messagingSenderId:"82856187679",appId:"1:82856187679:web:c3bd1f037120b00dee022a"};
 const FBV='10.12.2',FBURL=window.FB_URL||('https://www.gstatic.com/firebasejs/'+FBV+'/');
-const FB={};let saliendo=false,idxUrl='';let subs=[],nsubs=[],dsubs=[],datosKey='',fbUser=null,QM={},NID='',NEG=null,MEMB=[],NEGS={},legado=null;
+const FB={};let saliendo=false,idxUrl='',registrando=false,PERFIL={};let subs=[],nsubs=[],dsubs=[],datosKey='',fbUser=null,QM={},NID='',NEG=null,MEMB=[],NEGS={},legado=null;
 const SUPER='ppxorner@gmail.com',WA='593989200132',PRECIO=15,PRUEBA=30*864e5,DIA=864e5;
 const esSuper=()=>String(fbUser&&fbUser.email||'').toLowerCase()===SUPER;
 const NP=(...p)=>FB.fs.doc(FB.db,'negocios',NID,...p.map(String));const NC=c=>FB.fs.collection(FB.db,'negocios',NID,c);
@@ -363,7 +363,9 @@ async function init(){drawLock('cargando');
 function pararDatos(){dsubs.forEach(f=>{try{f()}catch(e){}});dsubs=[];datosKey='';QM={}}
 function pararNeg(){nsubs.forEach(f=>{try{f()}catch(e){}});nsubs=[];pararDatos();NID='';NEG=null;for(const k of COLS)F[k]={};cta='';ruta='';rebuild();unlocked=false;mode='cargando'}
 function sesion(u){subs.forEach(f=>{try{f()}catch(e){}});subs=[];pararNeg();MEMB=[];NEGS={};legado=null;fbUser=u;$('#panel').hidden=true;
-  if(!u){yo='';lkMsg='';saliendo=false;drawLock('login');return}saliendo=false;
+  if(!u){yo='';lkMsg='';saliendo=false;drawLock('login');return}saliendo=false;if(registrando)return;
+  if(!u.emailVerified&&(u.providerData||[]).some(p=>p.providerId==='password')){yo=String(u.email||'').toLowerCase();drawLock('verificar');return}
+  PERFIL={};FB.fs.getDoc(FB.fs.doc(FB.db,'perfiles',String(u.email||'').toLowerCase())).then(x=>{if(x.exists())PERFIL=x.data()}).catch(()=>{});
   const em=String(u.email||'').toLowerCase();yo=em;drawLock('cargando');const {collectionGroup,query,where,onSnapshot,getDoc,doc}=FB.fs;
   subs.push(onSnapshot(query(collectionGroup(FB.db,'usuarios'),where('email','==',em)),async s=>{
     MEMB=s.docs.filter(d=>d.ref.parent.parent&&d.ref.parent.parent.parent&&d.ref.parent.parent.parent.id==='negocios').map(d=>({nid:d.ref.parent.parent.id,...d.data()})).filter(m=>m.estado==='activo');
@@ -583,14 +585,21 @@ function entrar(){unlocked=true;lkMode='';$('#lock').hidden=true;cta='';ruta='';
 function checkLock(){document.body.dataset.rol=unlocked?miRol():'';document.body.classList.toggle('super',esSuper());document.body.classList.toggle('multi',MEMB.length>1);
   if(unlocked){const u=yoU();if(!u)return;if(u.rol==='cobra'&&u.ruta&&S.rutas[u.ruta]&&ruta!==u.ruta){ruta=u.ruta;setTimeout(render,0)}
     $('#quien').textContent='Sesión de '+u.nombre+' · '+ROL[u.rol];renderHome()}}
-function drawLock(m){const same=(m||lkMode)===lkMode&&!$('#lock').hidden&&$('#lkBox form');lkMode=m||lkMode;const L=$('#lock');if(same&&['crear','migrar'].includes(lkMode)){lkErr(lkMsg);return}L.hidden=false;const em=fbUser&&fbUser.email||'';let h='<h1>Mis préstamos</h1>';
+function drawLock(m){const same=(m||lkMode)===lkMode&&!$('#lock').hidden&&$('#lkBox form');lkMode=m||lkMode;const L=$('#lock');if(same&&['crear','migrar','registro','login'].includes(lkMode)){lkErr(lkMsg);return}L.hidden=false;const em=fbUser&&fbUser.email||'';let h='<h1>Mis préstamos</h1>';
   if(lkMode==='cargando')h+='<p class="mute">Cargando…</p>';
-  else if(lkMode==='login')h+=`<p>Entra con tu cuenta de Google.</p><button class="btn big" type="button" data-lk="google">Entrar con Google</button><p class="err" id="lkE">${esc(lkMsg)}</p>
-<p class="mute small">¿Eres trabajador nuevo? Pídele al administrador que te registre con tu Gmail en Trabajadores.</p>`;
+  else if(lkMode==='login')h+=`<p>Entra con tu cuenta de Google.</p><button class="btn big" type="button" data-lk="google">Entrar con Google</button>
+<p class="mute small" style="margin:14px 0 0">o entra con tu correo</p>
+<form class="frm" data-form="entrarMail" novalidate><label>Correo<input name="email" type="email" autocomplete="email" inputmode="email" placeholder="tucorreo@ejemplo.com"></label><label>Contraseña<input name="clave" type="password" autocomplete="current-password"></label><p class="err" id="lkE">${esc(lkMsg)}</p><button class="btn big">Entrar</button></form>
+<button class="btn ghost" type="button" data-lk="registro">Crear cuenta</button>
+<p class="mute small">¿Eres trabajador nuevo? Pídele al administrador que te registre con tu correo en Trabajadores.</p>`;
+  else if(lkMode==='registro')h+=`<p>Crea tu cuenta con tu correo.</p>
+<form class="frm" data-form="registro" novalidate><label>Nombre completo<input name="nombre" autocomplete="name" placeholder="Nombre y apellido"></label><label>Teléfono<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="09…"></label><label>Correo<input name="email" type="email" autocomplete="email" inputmode="email" placeholder="tucorreo@ejemplo.com"></label><label>Contraseña<input name="clave" type="password" autocomplete="new-password" placeholder="Mínimo 6 letras o números"></label><label>Repite la contraseña<input name="clave2" type="password" autocomplete="new-password"></label><p class="err" id="lkE">${esc(lkMsg)}</p><button class="btn big">Crear cuenta</button></form>
+<button class="lnk" type="button" data-lk="volver">Ya tengo cuenta</button>`;
+  else if(lkMode==='verificar')h+=`<p>Te enviamos un correo a <b>${esc(em)}</b>.</p><div class="prev" style="text-align:left">1. Abre ese correo. Si no lo ves, busca en <b>Spam</b> o <b>Promociones</b>.<br>2. Toca el enlace para confirmar que la cuenta es tuya.<br>3. Vuelve aquí y toca <b>Ya lo confirmé</b>.</div><p class="err" id="lkE">${esc(lkMsg)}</p><button class="btn big" type="button" data-lk="verifique">Ya lo confirmé</button><button class="btn ghost" type="button" data-lk="reenviar">Enviar el correo otra vez</button><button class="lnk" type="button" data-lk="salir">Cerrar sesión</button>`;
   else if(lkMode==='crear')h+=`<p>Hola${fbUser&&fbUser.displayName?', '+esc(fbUser.displayName.split(' ')[0]):''}. Tu correo <b>${esc(em)}</b> todavía no trabaja en ningún negocio.</p>
 <div class="prev" style="text-align:left"><b>¿Eres dueño?</b> Crea tu negocio y úsalo <b>gratis por 30 días</b>. Después cuesta <b>$${PRECIO} al mes por cada cuenta de cobro</b>.</div>
 <form class="frm" data-form="crearNeg" novalidate><label>Nombre de tu negocio<input name="nombre" placeholder="Préstamos Damián, Cobros Norte…"></label><p class="err" id="lkE">${esc(lkMsg)}</p><button class="btn big">Crear mi negocio</button></form>
-<p class="mute small"><b>¿Eres trabajador?</b> Pídele al dueño que te registre con este Gmail en Trabajadores.</p>${esSuper()?'<button class="btn ghost" type="button" data-lk="panel">Panel de negocios</button>':''}<button class="lnk" type="button" data-lk="salir">Usar otra cuenta de Google</button>`;
+<p class="mute small"><b>¿Eres trabajador?</b> Pídele al dueño que te registre con este correo en Trabajadores.</p>${esSuper()?'<button class="btn ghost" type="button" data-lk="panel">Panel de negocios</button>':''}<button class="lnk" type="button" data-lk="salir">Usar otra cuenta de Google</button>`;
   else if(lkMode==='migrar')h+=`<p>La app ahora sirve para <b>varios dueños</b>. Tus datos van a pasar a <b>tu propio negocio</b>.</p>
 <form class="frm" data-form="migrar" novalidate><label>Nombre de tu negocio<input name="nombre" placeholder="Préstamos Damián"></label><p class="err" id="lkE">${esc(lkMsg)}</p><button class="btn big">Pasar mis datos a mi negocio</button></form><button class="lnk" type="button" data-lk="salir">Usar otra cuenta de Google</button>`;
   else if(lkMode==='elegir')h+=`<p>¿En qué negocio vas a trabajar?</p><div style="display:grid;gap:10px;width:100%">${MEMB.map(m=>{const n=NEGS[m.nid]||{};return `<button class="cta" type="button" data-lk="neg" data-id="${esc(m.nid)}"><span class="nm">${esc(n.nombre||'Negocio')}</span><span class="sub" style="display:block">${ROL[m.rol]||''}${vigente(n)?'':' · Suspendido'}</span></button>`}).join('')}</div>
@@ -604,28 +613,42 @@ ${MEMB.length>1?'<button class="btn ghost" type="button" data-lk="elegir">Elegir
   $('#lkBox').innerHTML=h;L.scrollTop=0}
 const lkErr=m=>{const e=$('#lkE');if(e)e.textContent=m;return false};
 $('#lock').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const f=e.target,b=f.querySelector('button.big');if(!b||b.disabled)return;b.disabled=true;
-  try{if(f.dataset.form==='crearNeg')await crearNegocio(f,false);else if(f.dataset.form==='migrar')await crearNegocio(f,true)}finally{if(b.isConnected)b.disabled=false}},true);
+  try{if(f.dataset.form==='entrarMail')await entrarMail(f);else if(f.dataset.form==='registro')await registrar(f);else if(f.dataset.form==='crearNeg')await crearNegocio(f,false);else if(f.dataset.form==='migrar')await crearNegocio(f,true)}finally{if(b.isConnected)b.disabled=false}},true);
+const AUTHMSG={'auth/invalid-email':'Ese correo no está bien escrito.','auth/missing-password':'Escribe tu contraseña.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Correo o contraseña incorrectos.','auth/user-not-found':'Correo o contraseña incorrectos.','auth/email-already-in-use':'Ese correo ya tiene una cuenta. Toca "Ya tengo cuenta" y entra.','auth/weak-password':'La contraseña debe tener mínimo 6 letras o números.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/operation-not-allowed':'Falta activar "Correo electrónico/contraseña" en Firebase (Authentication).'};
+const aErr=e=>AUTHMSG[e&&e.code]||errTxt(e);
+async function entrarMail(f){const em=f.email.value.trim().toLowerCase(),c=f.clave.value;if(!em)return lkErr('Escribe tu correo.');if(!c)return lkErr('Escribe tu contraseña.');lkMsg='';lkErr('');
+  try{await FB.au.signInWithEmailAndPassword(FB.auth,em,c)}catch(e){lkMsg=aErr(e);lkErr(lkMsg)}}
+async function registrar(f){const nombre=f.nombre.value.trim().replace(/\s+/g,' '),tel=f.tel.value.trim(),em=f.email.value.trim().toLowerCase(),c=f.clave.value,c2=f.clave2.value;
+  if(nombre.split(' ').length<2)return lkErr('Escribe tu nombre completo (nombre y apellido).');if(tel.replace(/\D/g,'').length<7)return lkErr('Escribe tu número de teléfono.');
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return lkErr('Escribe bien tu correo.');if(c.length<6)return lkErr('La contraseña debe tener mínimo 6 letras o números.');if(c!==c2)return lkErr('Las dos contraseñas no son iguales.');
+  lkMsg='';lkErr('');registrando=true;
+  try{const r=await FB.au.createUserWithEmailAndPassword(FB.auth,em,c);await FB.au.updateProfile(r.user,{displayName:nombre});
+    try{await FB.fs.setDoc(FB.fs.doc(FB.db,'perfiles',em),{email:em,nombre,tel,creado:Date.now()})}catch(e){}
+    try{await FB.au.sendEmailVerification(r.user)}catch(e){}registrando=false;sesion(r.user)}
+  catch(e){registrando=false;lkMsg=aErr(e);lkErr(lkMsg)}}
+async function yaVerifique(){const u=FB.auth.currentUser;if(!u)return;try{await u.reload();if(!FB.auth.currentUser.emailVerified){lkMsg='Todavía no se confirma. Toca el enlace del correo y vuelve a intentar.';return lkErr(lkMsg)}await FB.auth.currentUser.getIdToken(true);lkMsg='';sesion(FB.auth.currentUser)}catch(e){lkMsg=aErr(e);lkErr(lkMsg)}}
+async function reenviar(){const u=FB.auth.currentUser;if(!u)return;try{await FB.au.sendEmailVerification(u);lkMsg='Listo, te lo enviamos otra vez.'}catch(e){lkMsg=aErr(e)}lkErr(lkMsg)}
 async function entrarGoogle(){if(!FB.au)return;const {GoogleAuthProvider,signInWithPopup,signInWithRedirect}=FB.au,p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});lkMsg='';lkErr('');
   try{await signInWithPopup(FB.auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code)){try{await signInWithRedirect(FB.auth,p)}catch(x){lkErr(errTxt(x))}}else if(e.code!=='auth/cancelled-popup-request')lkErr(errTxt(e))}}
 async function escribirMuchos(ops,aviso){let n=0;for(let i=0;i<ops.length;i+=20){await Promise.all(ops.slice(i,i+20).map(([r,o])=>FB.fs.setDoc(r,o)));n+=Math.min(20,ops.length-i);if(aviso&&ops.length>40)toast(aviso+' '+n+' de '+ops.length)}}
 async function crearNegocio(f,migrar){const em=yo,inp=f.querySelector('[name=nombre]');const nombre=(inp&&inp.value||'').trim()||('Negocio de '+((fbUser&&fbUser.displayName)||em.split('@')[0]).split(' ')[0]);let paso='crear el negocio';const {writeBatch,doc,collection,getDocs}=FB.fs,now=Date.now(),nid=uid();
-  const neg=esSuper()?{nombre,owner:em,estado:'activo',activoHasta:now,prueba:false,creado:now}:{nombre,owner:em,estado:'activo',activoHasta:now+PRUEBA,prueba:true,creado:now};const ops=[[doc(FB.db,'negocios',nid),neg],[doc(FB.db,'negocios',nid,'usuarios',em),{id:em,email:em,nombre:(fbUser.displayName||em.split('@')[0]),rol:'admin',estado:'activo',cuentas:[],ruta:'',creado:now}]];
+  const neg=esSuper()?{nombre,owner:em,estado:'activo',activoHasta:now,prueba:false,creado:now}:{nombre,owner:em,estado:'activo',activoHasta:now+PRUEBA,prueba:true,creado:now};const ops=[[doc(FB.db,'negocios',nid),neg],[doc(FB.db,'negocios',nid,'usuarios',em),{id:em,email:em,nombre:(fbUser.displayName||PERFIL.nombre||em.split('@')[0]),tel:PERFIL.tel||'',rol:'admin',estado:'activo',cuentas:[],ruta:'',creado:now}]];
   try{if(migrar){paso='leer tus datos';for(const col of ['usuarios','cuentas',...DATA]){const s=await getDocs(collection(FB.db,col));s.forEach(x=>{const o={...x.data(),id:x.id};if(col==='usuarios'){if(x.id===em||!o.email)return;o.email=String(o.email).toLowerCase()}if(DATA.includes(col))o.cuenta=o.cuenta||'principal';ops.push([doc(FB.db,'negocios',nid,col,x.id),limpio(o)])})}paso='crear el negocio'}
     const b=writeBatch(FB.db);for(const [r,o] of ops.slice(0,2))b.set(r,o);await b.commit();paso='pasar tus datos';
     await escribirMuchos(ops.slice(2),'Pasando tus datos…');
     toast(migrar?'Tus datos ya están en tu negocio':'Negocio creado: tienes 30 días gratis')}catch(e){lkErr(errTxt(e)+' Paso: '+paso+'.')}}
 async function salirSesion(){close();$('#gOv').hidden=true;saliendo=true;subs.forEach(f=>{try{f()}catch(e){}});subs=[];pararNeg();if(pUnsub){try{pUnsub()}catch(e){}pUnsub=null}try{await FB.au.signOut(FB.auth)}catch(e){location.reload()}}
 $('#lock').addEventListener('click',async e=>{const a=e.target.closest('[data-lk]');if(!a)return;const k=a.dataset.lk;if(a.disabled)return;a.disabled=true;
-  try{if(k==='google')await entrarGoogle();else if(k==='salir')await salirSesion();else if(k==='reintentar')location.reload();else if(k==='neg')abrirNegocio(a.dataset.id);else if(k==='elegir'){pararNeg();drawLock('elegir')}else if(k==='panel')abrirPanel()}finally{if(a.isConnected)a.disabled=false}});
+  try{if(k==='google')await entrarGoogle();else if(k==='salir')await salirSesion();else if(k==='reintentar')location.reload();else if(k==='neg')abrirNegocio(a.dataset.id);else if(k==='elegir'){pararNeg();drawLock('elegir')}else if(k==='panel')abrirPanel();else if(k==='registro'){lkMsg='';drawLock('registro')}else if(k==='volver'){lkMsg='';drawLock('login')}else if(k==='verifique')await yaVerifique();else if(k==='reenviar')await reenviar()}finally{if(a.isConnected)a.disabled=false}});
 const ctaN=id=>(F.cuentas[id]||{}).nombre||'';
 function renderTrab(){const us=usuarios(),gr=[['super','Supervisores'],['cobra','Cobradores'],['admin','Administradores']];
   $('#lTrab').innerHTML=us.length?gr.map(([r,l])=>{const g=us.filter(u=>u.rol===r).sort(byName);return `<h3>${l} (${g.length})</h3>${g.length?`<ul class="list">${g.map(u=>{const cs=u.rol==='admin'?'Todas las cuentas':(u.cuentas||[]).map(ctaN).filter(Boolean).join(', ')||'Sin cuentas asignadas';
     return `<li class="item">${av(u)}<button class="main" data-act="usuario" data-id="${esc(u.id)}"><span class="nm">${esc(u.nombre)}${u.id===yo?' <span class="cur">Tú</span>':''}</span><span class="sub">${esc([u.email||u.usuario,u.tel].filter(Boolean).join(' · '))}</span><span class="sub">${esc(cs)}${u.ruta&&nomRuta(u.ruta)?' · Ruta '+esc(nomRuta(u.ruta)):''}</span></button><div class="side"><span class="${u.estado==='activo'?'st ok':u.estado==='pendiente'?'st late':'tag'}" style="margin:0">${u.estado==='activo'?'Activo':u.estado==='pendiente'?'Pendiente':'De baja'}</span></div></li>`}).join('')}</ul>`:`<p class="mute small">Aún no hay ${l.toLowerCase()}.</p>`}`}).join(''):''}
 function formUsuario(id){const u=id?S.usuarios[id]:{rol:'cobra',estado:'activo',cuentas:cta?[cta]:[]};if(!u)return close();const nuevo=!id,rs=Object.values(F.rutas).sort(byName),cs=Object.values(F.cuentas).sort(byName),soyYo=id===yo,nc=r=>(F.cuentas[ctaDe(r)]||{}).nombre||'';
-  sheet(`<h2>${nuevo?'Nuevo trabajador':esc(u.nombre)}</h2>${nuevo?'<div class="mute">Entrará con el botón «Entrar con Google» usando este Gmail.</div>':''}<form class="frm" data-form="usuario" data-id="${esc(id||'')}" novalidate>
+  sheet(`<h2>${nuevo?'Nuevo trabajador':esc(u.nombre)}</h2>${nuevo?'<div class="mute">Entrará con «Entrar con Google» o con su correo y contraseña, usando este correo.</div>':''}<form class="frm" data-form="usuario" data-id="${esc(id||'')}" novalidate>
 <label>Nombre completo<input name="nombre" value="${esc(u.nombre||'')}" autocomplete="off"></label>
 <div class="two"><label>Cédula<input name="ced" inputmode="numeric" maxlength="13" value="${esc(u.ced||'')}"></label><label>Celular<input name="tel" type="tel" inputmode="tel" value="${esc(u.tel||'')}"></label></div>
-<label>Gmail con el que va a entrar<input name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="trabajador@gmail.com" value="${esc(u.email||'')}"${nuevo?'':' readonly'}></label>
+<label>Correo con el que va a entrar<input name="email" type="email" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="trabajador@gmail.com" value="${esc(u.email||'')}"${nuevo?'':' readonly'}></label>
 <label>Perfil<select name="rol"${soyYo?' disabled':''}>${['cobra','super','admin'].map(r=>`<option value="${r}"${r===u.rol?' selected':''}>${ROL[r]}</option>`).join('')}</select></label>
 ${rs.length?`<label>Ruta que cobra<select name="ruta"><option value="">Todas las rutas</option>${rs.map(r=>`<option value="${esc(r.id)}"${r.id===u.ruta?' selected':''}>${esc((cs.length>1?nc(r)+' · ':'')+r.nombre)}</option>`).join('')}</select></label>`:''}
 <div class="frm" style="margin:0;gap:4px"><b class="small">Cuentas a las que entra</b><span class="mute small">El administrador entra a todas.</span>${cs.map(c=>`<label class="chk"><input type="checkbox" name="cta" value="${esc(c.id)}"${(u.cuentas||[]).includes(c.id)?' checked':''}> ${esc(c.nombre)}</label>`).join('')}</div>
@@ -847,7 +870,7 @@ const SUB={
     for(const nw of [cob,sup])if(nw)asignar(nw,id,true);
     showTab();toast('Cuenta guardada');close()},
   async usuario(f){const id=f.dataset.id,nuevo=!id,m=f.email.value.trim().toLowerCase();
-    if(nuevo&&!mailOk(m))return err('Escribe un Gmail válido, por ejemplo trabajador@gmail.com.');if(nuevo&&porCorreo(m))return err('Ya hay un trabajador con ese correo.');
+    if(nuevo&&!mailOk(m))return err('Escribe un correo válido, por ejemplo trabajador@gmail.com.');if(nuevo&&porCorreo(m))return err('Ya hay un trabajador con ese correo.');
     const u=nuevo?{id:m,email:m,creado:Date.now(),estado:'activo'}:S.usuarios[id];if(!u)return close();const soyYo=u.id===yo;
     const nombre=f.nombre.value.trim();if(!nombre)return err('Escribe el nombre del trabajador.');
     const o={...u,nombre,ced:f.ced.value.replace(/\D/g,''),tel:f.tel.value.trim(),rol:soyYo?u.rol:f.rol.value,estado:soyYo||nuevo?u.estado:f.estado.value,ruta:f.ruta?f.ruta.value:u.ruta||'',cuentas:[...f.querySelectorAll('[name=cta]:checked')].map(x=>x.value)};
