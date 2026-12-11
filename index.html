@@ -796,8 +796,9 @@ function close(){$('#ov').hidden=true;live=null;afterCli=false}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 
 function telWa(cl){let t=String(cl.tel||'').replace(/\D/g,'');if(t.length<7)return'';if(t.startsWith('0'))t='593'+t.slice(1);else if(t.length===9)t='593'+t;return t}
+function pNom(cl){return String((cl&&cl.nombre)||'').trim().split(/\s+/)[0]||''}
 function recibo(a){const v=S.ventas[a.ventaId];if(!v)return close();const c=calc(v),cl=S.clientes[v.clienteId]||{},t=telWa(cl);
-  const msg=`${cl.nombre?cl.nombre+' ':''}${fd(a.fecha)} abono ${sn(a.monto)} saldo ${sn(c.saldo)}`;
+  const msg=`${pNom(cl)?pNom(cl)+' ':''}${fd(a.fecha)} abono ${sn(a.monto)} saldo ${sn(c.saldo)}`;
   sheet(`<h2>Abono registrado</h2><p class="total">Saldo pendiente <b>${money(c.saldo)}</b></p>
 <pre class="msg">${esc(msg)}</pre>
 ${t?`<a class="btn wa big" href="${esc('https://wa.me/'+t+'?text='+encodeURIComponent(msg))}" target="_blank" rel="noopener">Enviar saldo por WhatsApp</a>
@@ -884,7 +885,7 @@ ${metSel()}<label>Fecha<input type="date" name="fecha" value="${today()}" requir
 <p class="err" id="err" hidden></p>${telWa(cl)?`<a class="btn wa big" id="abWa" href="#" target="_blank" rel="noopener">Registrar y enviar por WhatsApp</a><button class="btn ghost">Registrar sin enviar</button>`:`<button class="btn big">Registrar abono</button><p class="mute small">Guarda su celular para enviarle el saldo por WhatsApp.</p>`}</form>`);updAbWa()}
 const sn=n=>(Math.round((+n||0)*100)/100).toLocaleString('es-EC',{maximumFractionDigits:2});
 function updAbWa(){const a=$('#abWa'),f=$('form[data-form=abono]');if(!a||!f)return;const v=S.ventas[f.dataset.id];if(!v)return;const cl=S.clientes[v.clienteId]||{},m=num(f.monto.value)||0,sal=Math.max(0,calc(v).saldo-m);
-  a.href='https://wa.me/'+telWa(cl)+'?text='+encodeURIComponent(`${cl.nombre?cl.nombre+' ':''}${fd(f.fecha.value||today())} abono ${sn(m)} saldo ${sn(sal)}`)}
+  a.href='https://wa.me/'+telWa(cl)+'?text='+encodeURIComponent(`${pNom(cl)?pNom(cl)+' ':''}${fd(f.fecha.value||today())} abono ${sn(m)} saldo ${sn(sal)}`)}
 const DIAS={semanal:7,quincenal:15,mensual:30};
 function formMov(vid,t){const v=S.ventas[vid];if(!v)return;const c=calc(v),cl=S.clientes[v.clienteId]||{};
   const ayuda=t==='multa'?'Se suma a lo que debe y se cobra junto con la próxima cuota.':'Se resta de lo que debe. No cuenta como dinero cobrado.';
