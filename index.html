@@ -363,13 +363,13 @@ async function init(){drawLock('cargando');
 function pararDatos(){dsubs.forEach(f=>{try{f()}catch(e){}});dsubs=[];datosKey='';QM={}}
 function pararNeg(){nsubs.forEach(f=>{try{f()}catch(e){}});nsubs=[];pararDatos();NID='';NEG=null;for(const k of COLS)F[k]={};cta='';ruta='';rebuild();unlocked=false;mode='cargando'}
 function sesion(u){subs.forEach(f=>{try{f()}catch(e){}});subs=[];pararNeg();MEMB=[];NEGS={};legado=null;fbUser=u;$('#panel').hidden=true;
-  if(!u){yo='';drawLock('login');return}
+  if(!u){yo='';lkMsg='';saliendo=false;drawLock('login');return}saliendo=false;
   const em=String(u.email||'').toLowerCase();yo=em;drawLock('cargando');const {collectionGroup,query,where,onSnapshot,getDoc,doc}=FB.fs;
   subs.push(onSnapshot(query(collectionGroup(FB.db,'usuarios'),where('email','==',em)),async s=>{
     MEMB=s.docs.filter(d=>d.ref.parent.parent&&d.ref.parent.parent.parent&&d.ref.parent.parent.parent.id==='negocios').map(d=>({nid:d.ref.parent.parent.id,...d.data()})).filter(m=>m.estado==='activo');
     for(const m of MEMB)if(!NEGS[m.nid]){try{const x=await getDoc(doc(FB.db,'negocios',m.nid));if(x.exists())NEGS[m.nid]={...x.data(),id:m.nid}}catch(e){}}
     if(!MEMB.length&&legado===null){try{const x=await getDoc(doc(FB.db,'config','negocio'));legado=x.exists()&&x.data().owner===em?x.data():false}catch(e){legado=false}}
-    decidir()},e=>{lkMsg=errTxt(e);drawLock('error')}))}
+    decidir()},e=>{if(saliendo||fbUser!==u)return;lkMsg=errTxt(e);drawLock('error')}))}
 function decidir(){if(NID&&MEMB.some(m=>m.nid===NID))return;if(NID)pararNeg();
   if(!MEMB.length)return drawLock(legado?'migrar':'crear');
   let last='';try{last=localStorage.getItem(LK+'-neg-'+yo)||''}catch(e){}
@@ -613,7 +613,8 @@ async function crearNegocio(f,migrar){const em=yo,inp=f.querySelector('[name=nom
     const b=writeBatch(FB.db);for(const [r,o] of ops.slice(0,2))b.set(r,o);await b.commit();paso='pasar tus datos';
     await escribirMuchos(ops.slice(2),'Pasando tus datos…');
     toast(migrar?'Tus datos ya están en tu negocio':'Negocio creado: tienes 30 días gratis')}catch(e){lkErr(errTxt(e)+' Paso: '+paso+'.')}}
-async function salirSesion(){close();$('#gOv').hidden=true;try{await FB.au.signOut(FB.auth)}catch(e){location.reload()}}
+let saliendo=false;
+async function salirSesion(){close();$('#gOv').hidden=true;saliendo=true;subs.forEach(f=>{try{f()}catch(e){}});subs=[];pararNeg();if(pUnsub){try{pUnsub()}catch(e){}pUnsub=null}try{await FB.au.signOut(FB.auth)}catch(e){location.reload()}}
 $('#lock').addEventListener('click',async e=>{const a=e.target.closest('[data-lk]');if(!a)return;const k=a.dataset.lk;if(a.disabled)return;a.disabled=true;
   try{if(k==='google')await entrarGoogle();else if(k==='salir')await salirSesion();else if(k==='reintentar')location.reload();else if(k==='neg')abrirNegocio(a.dataset.id);else if(k==='elegir'){pararNeg();drawLock('elegir')}else if(k==='panel')abrirPanel()}finally{if(a.isConnected)a.disabled=false}});
 const ctaN=id=>(F.cuentas[id]||{}).nombre||'';
