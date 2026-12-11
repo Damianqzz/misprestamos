@@ -401,9 +401,9 @@ addEventListener('online',()=>render());addEventListener('offline',()=>render())
 function rowVenta(v,c,cli=true){
   const cl=S.clientes[v.clienteId]||{nombre:'Cliente borrado'};const pct=v.total>0?Math.min(100,c.pag/v.total*100):100;
   const estado=c.pagada?(c.refi?'Refinanciado':'Pagado completo'):c.atraso>0?'Atrasado '+money(c.atraso):'Próxima cuota '+fd(c.prox)+' · '+money(c.proxMonto);
-  const wa=c.atraso>0?waLink(cl,c):'';
+  const wa=c.atraso>0?waLink(cl,c):'';const hoyAb=c.ab.filter(a=>!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===today()).reduce((x,a)=>x+(+a.monto||0),0);
   return `<li class="item${c.atraso>0?' late':''}"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${avE(cl,estV(c))}</button><button class="main" data-act="cli" data-id="${esc(v.clienteId)}">
-<span class="nm">${esc(cli?cl.nombre:(nombreV(v)))}</span><span class="sub">${cli?esc(nombreV(v))+' · ':''}${esc(estado)}</span></button>
+<span class="nm">${esc(cli?cl.nombre:(nombreV(v)))}</span><span class="sub">${cli?esc(nombreV(v))+' · ':''}${esc(estado)}</span>${hoyAb>0?`<span class="sub" style="color:var(--ok,#3fd39a);font-weight:700">✓ Abonó hoy ${money(hoyAb)}</span>`:''}</button>
 <div class="side"><span class="amt">${money(c.saldo)}</span><span class="lbl">${c.pagada?'pagado':'debe'}</span>
 ${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Abonar</button>`}</div></li>`;
 }
