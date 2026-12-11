@@ -1,62 +1,93 @@
 rules_version = '2';
-// Reglas de seguridad de Mis préstamos.
+// Reglas de seguridad de Mis préstamos (varios dueños).
 // Copia todo este texto y pégalo en Firebase → Firestore Database → Reglas → Publicar.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signed() { return request.auth != null && request.auth.token.email != null; }
     function em() { return request.auth.token.email.lower(); }
-    function uPath() { return /databases/$(database)/documents/usuarios/$(em()); }
-    function me() { return get(uPath()).data; }
-    function activo() { return signed() && exists(uPath()) && me().estado == 'activo'; }
-    function rol() { return me().rol; }
-    function admin() { return activo() && rol() == 'admin'; }
-    function enCuenta(c) { return activo() && (rol() == 'admin' || c in me().cuentas); }
+    // Súper administrador: ve todos los negocios y registra los pagos.
+    function superA() { return signed() && em() == 'ppxorner@gmail.com'; }
     function datos(col) {
       return col in ['clientes', 'ventas', 'abonos', 'metodos', 'caja', 'rutas', 'cuadres', 'codeudores'];
     }
-    // Qué puede crear cada perfil (el administrador y el supervisor, todo).
-    function puedeCrear(col) {
-      return rol() != 'cobra'
-        || (col in ['clientes', 'ventas', 'abonos', 'metodos', 'cuadres', 'codeudores'])
-        || (col == 'caja' && request.resource.data.tipo in ['gasto', 'ingreso']);
-    }
-    // Qué puede modificar cada perfil. El cobrador solo edita clientes y codeudores.
-    function puedeEditar(col) {
-      return rol() != 'cobra' || col in ['clientes', 'codeudores'];
+
+    // ---------- Negocios ----------
+    match /negocios/{n} {
+      function negP() { return /databases/$(database)/documents/negocios/$(n); }
+      function neg() { return get(negP()).data; }
+      function vigente() { return neg().estado == 'activo' && neg().activoHasta > request.time.toMillis(); }
+      function mP() { return /databases/$(database)/documents/negocios/$(n)/usuarios/$(em()); }
+      function me() { return get(mP()).data; }
+      function miembro() { return signed() && exists(mP()) && me().estado == 'activo'; }
+      function activo() { return miembro() && (vigente() || superA()); }
+      function rol() { return me().rol; }
+      function admin() { return activo() && rol() == 'admin'; }
+      function enCuenta(c) { return activo() && (rol() == 'admin' || c in me().cuentas); }
+      function puedeCrear(col) {
+        return rol() != 'cobra'
+          || (col in ['clientes', 'ventas', 'abonos', 'metodos', 'cuadres', 'codeudores'])
+          || (col == 'caja' && request.resource.data.tipo in ['gasto', 'ingreso']);
+      }
+      function puedeEditar(col) { return rol() != 'cobra' || col in ['clientes', 'codeudores']; }
+
+      // Cualquiera crea su negocio con 30 días de prueba; el súper administrador sin límite.
+      allow read: if superA() || miembro();
+      allow create: if signed() && request.resource.data.owner == em()
+        && request.resource.data.estado == 'activo'
+        && (superA() || request.resource.data.activoHasta <= request.time.toMillis() + 31 * 86400000);
+      // El dueño solo cambia el nombre y el número de cuentas; fechas y estado, solo el súper administrador.
+      allow update: if superA()
+        || (admin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'nCuentas']));
+      allow delete: if superA();
+
+      match /pagos/{p} {
+        allow read: if superA() || admin();
+        allow write: if superA();
+      }
+
+      // Trabajadores del negocio (el id es su Gmail).
+      match /usuarios/{email} {
+        allow read: if superA() || (signed() && email == em()) || activo();
+        allow create: if admin()
+          || (signed() && !exists(negP()) && getAfter(negP()).data.owner == em())
+          || (signed() && email == em()
+              && request.resource.data.rol == 'admin'
+              && request.resource.data.estado == 'activo'
+              && getAfter(negP()).data.owner == em());
+        allow update, delete: if admin();
+      }
+
+      match /cuentas/{id} {
+        allow read: if superA() || enCuenta(id);
+        allow create: if admin() || (signed() && getAfter(negP()).data.owner == em() && !exists(negP()));
+        allow update, delete: if admin();
+      }
+
+      match /{col}/{id} {
+        allow read: if datos(col) && enCuenta(resource.data.cuenta);
+        allow create: if datos(col) && (
+          (enCuenta(request.resource.data.cuenta) && puedeCrear(col))
+          || (signed() && !exists(negP()) && getAfter(negP()).data.owner == em()));
+        allow update: if datos(col) && enCuenta(resource.data.cuenta)
+          && request.resource.data.cuenta == resource.data.cuenta && puedeEditar(col);
+        allow delete: if datos(col) && enCuenta(resource.data.cuenta) && rol() in ['admin', 'super'];
+      }
     }
 
-    // Dueño del negocio: lo crea el primer administrador, una sola vez.
+    // Para encontrar en qué negocios trabaja cada Gmail.
+    match /{path=**}/usuarios/{email} {
+      allow read: if signed() && resource.data.email == em();
+    }
+
+    // ---------- Datos de la primera versión (un solo dueño) ----------
+    // Solo lectura para su dueño, para pasarlos a su negocio.
     match /config/negocio {
       allow read: if signed();
-      allow create: if signed() && request.resource.data.owner == em();
-      allow update, delete: if admin();
     }
-
-    // Trabajadores (el id del documento es su Gmail).
-    match /usuarios/{email} {
-      allow read: if signed() && (email == em() || activo());
-      allow create: if admin()
-        || (signed() && email == em()
-            && request.resource.data.rol == 'admin'
-            && request.resource.data.estado == 'activo'
-            && getAfter(/databases/$(database)/documents/config/negocio).data.owner == em());
-      allow update, delete: if admin();
-    }
-
-    // Cuentas de cobro.
-    match /cuentas/{id} {
-      allow read: if enCuenta(id);
-      allow write: if admin();
-    }
-
-    // Datos de cada cuenta: clientes, préstamos, abonos, caja, etc.
     match /{col}/{id} {
-      allow read: if datos(col) && enCuenta(resource.data.cuenta);
-      allow create: if datos(col) && enCuenta(request.resource.data.cuenta) && puedeCrear(col);
-      allow update: if datos(col) && enCuenta(resource.data.cuenta)
-        && request.resource.data.cuenta == resource.data.cuenta && puedeEditar(col);
-      allow delete: if datos(col) && enCuenta(resource.data.cuenta) && rol() in ['admin', 'super'];
+      allow read: if signed() && (datos(col) || col in ['usuarios', 'cuentas'])
+        && get(/databases/$(database)/documents/config/negocio).data.owner == em();
     }
   }
 }
