@@ -123,7 +123,7 @@ h3{font:700 18px/1.2 Outfit,system-ui,sans-serif;margin:26px 0 8px}
 .cg2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.cg2 span{display:block;font-size:13px;opacity:.88}.cg2 b{font:700 clamp(24px,6vw,32px)/1.1 Outfit,sans-serif;white-space:nowrap}.cg2 b.neg{color:#ff8a80}.cg3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.cg3 span{display:block;font-size:13px;opacity:.88}.cg3 b{font:700 18px/1.1 Outfit,sans-serif}
 .cta .nm{font:700 20px/1.2 Outfit,system-ui,sans-serif}.cta .cg{margin-top:12px}.cta .cg b{font-size:clamp(16px,4vw,20px)}.cta .cg div:first-child b{font-size:clamp(22px,5vw,28px)}
 .back{display:inline-flex;align-items:center;gap:4px;margin:-4px 0 2px;padding:4px 0}
-.dots3{flex:none;width:44px;height:44px;margin-right:-10px;border-radius:50%;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}.dots3:active{background:var(--soft)}.dots3 svg{width:22px;height:22px;fill:currentColor}
+.dots3{margin-left:auto;flex:none;width:44px;height:44px;margin-right:-10px;border-radius:50%;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer}.dots3:active{background:var(--soft)}.dots3 svg{width:22px;height:22px;fill:currentColor}
 #mnuBg{position:fixed;inset:0;z-index:29}#mnuBg[hidden],#mnu[hidden]{display:none}
 #mnu{position:fixed;z-index:30;background:var(--card);border:1px solid var(--rule);border-radius:14px;min-width:240px;max-width:calc(100vw - 24px);box-shadow:0 14px 36px rgb(0 0 0/.55);padding:6px;display:grid}
 #mnu button{font:inherit;font-weight:600;text-align:left;background:none;border:0;color:var(--ink);min-height:48px;padding:0 14px;border-radius:10px;cursor:pointer}#mnu button:active,#mnu button:hover{background:var(--soft)}
@@ -934,7 +934,7 @@ const SUB={
     const ab={id:uid(),ventaId:v.id,clienteId:v.clienteId,monto:Math.round(m*100)/100,fecha:f.fecha.value,nota:f.nota.value.trim(),metodo:mt?mt.id:'',metodoNombre:mt?mt.nombre:'',creado:Date.now()};put('abonos',ab);toast(wa?'Abono registrado. Abriendo WhatsApp…':'Abono registrado');if(wa)setTimeout(()=>verCli(v.clienteId),300);else verCli(v.clienteId);return true}
 };
 function armed(b,txt){if(b.dataset.armed)return true;b.dataset.armed='1';const o=b.textContent;b.textContent=txt;b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o;b.classList.remove('warn')}},4000);return false}
-function abrirMnu(b){const m=$('#mnu'),r=b.getBoundingClientRect();m.hidden=false;$('#mnuBg').hidden=false;m.style.top=Math.round(r.bottom+4)+'px';m.style.right=Math.max(12,Math.round(innerWidth-r.right))+'px';const f=m.querySelector('button:not([style*="none"])');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
+function abrirMnu(b){const m=$('#mnu'),r=b.getBoundingClientRect();m.hidden=false;$('#mnuBg').hidden=false;m.style.top=Math.round(r.bottom+4)+'px';m.style.right=Math.max(12,Math.min(Math.round(innerWidth-r.right),innerWidth-12-m.offsetWidth))+'px';const f=m.querySelector('button:not([style*="none"])');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
 function cerrarMnu(){$('#mnu').hidden=true;$('#mnuBg').hidden=true}
 const ACT={
   mnu:(id,b)=>{$('#mnu').hidden?abrirMnu(b):cerrarMnu()},
