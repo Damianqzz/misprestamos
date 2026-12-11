@@ -606,10 +606,12 @@ $('#lock').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagat
   try{if(f.dataset.form==='crearNeg')await crearNegocio(f,false);else if(f.dataset.form==='migrar')await crearNegocio(f,true)}finally{if(b.isConnected)b.disabled=false}},true);
 async function entrarGoogle(){if(!FB.au)return;const {GoogleAuthProvider,signInWithPopup,signInWithRedirect}=FB.au,p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});lkMsg='';lkErr('');
   try{await signInWithPopup(FB.auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code)){try{await signInWithRedirect(FB.auth,p)}catch(x){lkErr(errTxt(x))}}else if(e.code!=='auth/cancelled-popup-request')lkErr(errTxt(e))}}
+async function escribirMuchos(ops,aviso){let n=0;for(let i=0;i<ops.length;i+=20){await Promise.all(ops.slice(i,i+20).map(([r,o])=>FB.fs.setDoc(r,o)));n+=Math.min(20,ops.length-i);if(aviso&&ops.length>40)toast(aviso+' '+n+' de '+ops.length)}}
 async function crearNegocio(f,migrar){const em=yo,nombre=f.nombre.value.trim();if(!nombre)return lkErr('Escribe el nombre de tu negocio.');const {writeBatch,doc,collection,getDocs}=FB.fs,now=Date.now(),nid=uid();
   const neg=esSuper()?{nombre,owner:em,estado:'activo',activoHasta:now,prueba:false,creado:now}:{nombre,owner:em,estado:'activo',activoHasta:now+PRUEBA,prueba:true,creado:now};const ops=[[doc(FB.db,'negocios',nid),neg],[doc(FB.db,'negocios',nid,'usuarios',em),{id:em,email:em,nombre:(fbUser.displayName||em.split('@')[0]),rol:'admin',estado:'activo',cuentas:[],ruta:'',creado:now}]];
   try{if(migrar){for(const col of ['usuarios','cuentas',...DATA]){const s=await getDocs(collection(FB.db,col));s.forEach(x=>{const o={...x.data(),id:x.id};if(col==='usuarios'){if(x.id===em||!o.email)return;o.email=String(o.email).toLowerCase()}if(DATA.includes(col))o.cuenta=o.cuenta||'principal';ops.push([doc(FB.db,'negocios',nid,col,x.id),limpio(o)])})}}
-    for(let i=0;i<ops.length;i+=400){const b=writeBatch(FB.db);for(const [r,o] of ops.slice(i,i+400))b.set(r,o);await b.commit()}
+    const b=writeBatch(FB.db);for(const [r,o] of ops.slice(0,2))b.set(r,o);await b.commit();
+    await escribirMuchos(ops.slice(2),'Pasando tus datos…');
     toast(migrar?'Tus datos ya están en tu negocio':'Negocio creado: tienes 30 días gratis')}catch(e){lkErr(errTxt(e))}}
 async function salirSesion(){close();$('#gOv').hidden=true;try{await FB.au.signOut(FB.auth)}catch(e){location.reload()}}
 $('#lock').addEventListener('click',async e=>{const a=e.target.closest('[data-lk]');if(!a)return;const k=a.dataset.lk;if(a.disabled)return;a.disabled=true;
@@ -654,7 +656,7 @@ async function importar(txt){let d;try{d=JSON.parse(txt)}catch(e){return err('El
   const ops=[];let usaP=false;for(const col of DATA)for(const r of Object.values(d[col]||{})){if(!r||!r.id)continue;const o={...r,cuenta:r.cuenta||'principal'};if(o.cuenta==='principal')usaP=true;ops.push([col,o])}
   for(const c of Object.values(d.cuentas||{}))if(c&&c.id)ops.push(['cuentas',c]);if(usaP&&!(d.cuentas||{}).principal&&!F.cuentas.principal)ops.push(['cuentas',{id:'principal',nombre:'Mi cobro',desc:'',creado:Date.now()}]);
   if(!ops.length)return err('El respaldo no tiene datos.');const {writeBatch,doc}=FB.fs;let n=0;
-  try{for(let i=0;i<ops.length;i+=400){const b=writeBatch(FB.db);for(const [col,o] of ops.slice(i,i+400))b.set(NP(col,o.id),limpio(o));await b.commit();n+=Math.min(400,ops.length-i);toast('Importando… '+n+' de '+ops.length)}
+  try{await escribirMuchos(ops.map(([col,o])=>[NP(col,o.id),limpio(o)]),'Importando…');
     toast('Respaldo importado: '+ops.length+' registros');close()}catch(e){err('No se pudo importar: '+errTxt(e))}}
 /* --- inicio: cuentas de cobro --- */
 const misCuentas=()=>{const u=yoU()||{},all=Object.values(F.cuentas).sort(byName);return u.rol==='admin'?all:all.filter(c=>(u.cuentas||[]).includes(c.id))};
