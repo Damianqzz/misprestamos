@@ -566,7 +566,7 @@ function formAnular(id){const a=S.abonos[id];if(!a)return;
 /* --- cuentas, perfiles e inicio de sesión --- */
 let unlocked=false,yo='',lkMsg='';
 const ROL={admin:'Administrador',super:'Supervisor',cobra:'Cobrador'};
-const NOPUEDE={super:['importar','asignarTrab','nuevoTrab','delCod','delVenta','delCaja','delRuta','usuarios','nuevaCuenta','editCuenta','delCuenta'],cobra:['importar','asignarTrab','nuevoTrab','delCod','nuevaCuenta','editCuenta','delCuenta','delVenta','delCaja','delRuta','editRuta','nuevaRuta','anular','respaldo','delMet','usuarios']};
+const NOPUEDE={super:['importar','asignarTrab','nuevoTrab','delCod','delVenta','delCaja','delRuta','usuarios','nuevaCuenta','editCuenta','delCuenta','delCuentaTodo'],cobra:['importar','asignarTrab','nuevoTrab','delCod','nuevaCuenta','editCuenta','delCuenta','delCuentaTodo','delVenta','delCaja','delRuta','editRuta','nuevaRuta','anular','respaldo','delMet','usuarios']};
 const PERM=[['permisos','Permisos',[['multar','Puede multar'],['descontar','Puede hacer descuentos'],['refinanciar','Puede refinanciar'],['editarCli','Puede editar clientes'],['editarCod','Puede editar codeudores'],['eliminarCli','Puede eliminar clientes'],['ingresos','Puede registrar ingresos'],['gastos','Puede registrar gastos'],['prestar','Puede hacer préstamos'],['prestarActivo','Puede prestar a un cliente con préstamo activo'],['cuadre','Puede entrar al cuadre'],['cajaNeg','Caja negativa','Si está apagado, no deja prestar ni gastar más de lo que hay en caja']]],
   ['fechas','Fechas',[['fechaPrestamo','Puede editar la fecha del préstamo','Recomendado para pasar préstamos antiguos a la app'],['fechaAbono','Puede editar la fecha del abono']]]];
 const PDEF={cobra:{cambiarClave:false,multar:true,descontar:false,refinanciar:false,editarCli:false,editarCod:false,eliminarCli:false,ingresos:true,gastos:true,prestar:true,prestarActivo:false,cuadre:false,cajaNeg:false,fechaPrestamo:false,fechaAbono:false,limiteOn:false,limite:0,intMin:0,intMax:1000},
@@ -714,7 +714,7 @@ function formCuenta(id){const c=F.cuentas[id]||{};const vacia=id&&!DATA.some(k=>
 ${selUsr('cobrador','Cobrador','cobra',c.cobrador)}${selUsr('supervisor','Supervisor','super',c.supervisor)}
 ${usuarios().some(u=>u.rol!=='admin')?'':'<p class="mute small">Para asignar un cobrador o supervisor, primero regístralo en Trabajadores.</p>'}
 <p class="prev">Cada cuenta tiene sus propios clientes, préstamos, caja, rutas y cuadres.${id?'':`<br><b>Con esta cuenta, tu próximo pago será de $${planTxt(1).monto} al mes.</b>`}</p><p class="err" id="err" hidden></p><button class="btn big">Guardar cuenta</button>
-${id?(vacia&&Object.keys(F.cuentas).length>1?`<button type="button" class="btn ghost" data-act="delCuenta" data-id="${esc(id)}">Borrar cuenta</button>`:'<p class="mute small">Solo se puede borrar una cuenta vacía.</p>'):''}</form>`)}
+${id?(vacia&&Object.keys(F.cuentas).length>1?`<button type="button" class="btn ghost" data-act="delCuenta" data-id="${esc(id)}">Borrar cuenta</button>`:Object.keys(F.cuentas).length>1?`<button type="button" class="btn ghost" style="color:#ef5350;border-color:#ef5350" data-act="delCuentaTodo" data-id="${esc(id)}">Borrar cuenta con todo</button>`:'<p class="mute small">Es tu única cuenta, no se puede borrar.</p>'):''}</form>`)}
 
 const TABS=['permisos','trabajadores','menu','cobros','clientes','codeudores','ventas','gastos','inversiones','resumen','cuadre','rutas','config'];
 const TIT={permisos:'Permisos de la cuenta',trabajadores:'Trabajadores',cobros:'Cobros',clientes:'Clientes',codeudores:'Codeudores',ventas:'Préstamos',gastos:'Gastos e ingresos',inversiones:'Inversiones y retiros',resumen:'Resumen diario',cuadre:'Cuadre',rutas:'Rutas',config:'Configuración'};
@@ -854,6 +854,12 @@ const SUB={
     const base=Math.max(Date.now(),+n.activoHasta||0),hasta=base+ms*30*DIA,{doc,writeBatch}=FB.fs,b=writeBatch(FB.db);
     b.update(doc(FB.db,'negocios',id),{activoHasta:hasta,estado:'activo',prueba:false});b.set(doc(FB.db,'negocios',id,'pagos',uid()),{monto:m,meses:ms,nota:f.nota.value.trim(),hasta,creado:Date.now(),por:yo});
     try{await b.commit();toast('Pago registrado: activo hasta el '+fd(ds(new Date(hasta))));close()}catch(e){err(errTxt(e))}},
+  async borrarCta(f){const id=f.dataset.id,c=F.cuentas[id];if(!c||miRol()!=='admin')return;if(f.conf.value.trim().toLowerCase()!==String(c.nombre||'').trim().toLowerCase())return err('El nombre no coincide.');
+    const b=f.querySelector('button.big');b.disabled=true;b.textContent='Borrando…';const refs=[];for(const k of DATA)for(const r of Object.values(F[k]))if(ctaDe(r)===id)refs.push([k,r.id]);
+    try{for(let i=0;i<refs.length;i+=20)await Promise.all(refs.slice(i,i+20).map(([k,rid])=>FB.fs.deleteDoc(NP(k,rid))));
+      for(const u of Object.values(F.usuarios))if((u.cuentas||[]).includes(id))asignar(u.id,id,false);
+      await FB.fs.deleteDoc(NP('cuentas',id));for(const [k,rid] of refs){delete F[k][rid];delete S[k][rid]}delete F.cuentas[id];if(cta===id){cta='';rebuild()}close();location.hash='menu';render();toast('Cuenta borrada')}
+    catch(e){b.disabled=false;b.textContent='Borrar todo';err('No se pudo borrar: '+errTxt(e))}},
   importar(f){const b=f.querySelector('button.big');b.disabled=true;importar(f.txt.value).finally(()=>{b.disabled=false})},
   guia(f){const q=f.q.value;f.q.value='';preguntar(q)},
   asignar(f){const id=f.dataset.id,prev=F.cuentas[id];if(!prev)return close();const cob=f.cobrador?f.cobrador.value:prev.cobrador||'',sup=f.supervisor?f.supervisor.value:prev.supervisor||'';
@@ -950,7 +956,10 @@ const ACT={
   codDesdeVenta:()=>{const f=$('form[data-form=venta]');afterCod=f&&f.cli.value||'';formCod()},
   delCod:(id,b)=>{if(codDe(id).length)return toast('Garantiza préstamos: no se puede borrar.');if(armed(b,'Toca otra vez para borrar')){del('codeudores',id);close()}},
   inicio:()=>{close();$('#gOv').hidden=true;cta='';ruta='';rebuild();location.hash='menu';showTab();render()},volver:()=>{if(tab==='menu'||(tab==='trabajadores'&&!cta))ACT.inicio();else{location.hash='menu';scrollTo(0,0)}},abrirCuenta:id=>abrirCuenta(id),
-  nuevaCuenta:()=>formCuenta(),editCuenta:id=>formCuenta(id||cta),delCuenta:(id,b)=>{if(armed(b,'Toca otra vez para borrar')){del('cuentas',id);close()}},usuario:id=>formUsuario(id),
+  nuevaCuenta:()=>formCuenta(),editCuenta:id=>formCuenta(id||cta),delCuentaTodo:id=>{const c=F.cuentas[id];if(!c||miRol()!=='admin')return;const n=k=>Object.values(F[k]).filter(r=>ctaDe(r)===id).length;
+    sheet(`<h2>Borrar cuenta con todo</h2><p>Se borra <b>${esc(c.nombre||'')}</b> con <b>${n('clientes')} clientes</b>, <b>${n('ventas')} préstamos</b>, ${n('abonos')} abonos y ${n('caja')} movimientos de caja. <b>No se puede deshacer.</b></p>
+<form class="frm" data-form="borrarCta" data-id="${esc(id)}" novalidate><label>Para confirmar, escribe el nombre de la cuenta: <b>${esc(c.nombre||'')}</b><input name="conf" autocomplete="off" autocapitalize="none"></label><p class="err" id="err" hidden></p><button class="btn big warn">Borrar todo</button></form>`)},
+  delCuenta:(id,b)=>{if(armed(b,'Toca otra vez para borrar')){del('cuentas',id);close()}},usuario:id=>formUsuario(id),
   delUsuario:(id,b)=>{if(id===yo)return;if(armed(b,'Toca otra vez para borrar')){del('usuarios',id);close()}},
   anular:id=>formAnular(id),
   dia:x=>{rDia=addI(rDia||today(),'diario',+x);if(rDia>=today())rDia=null;renderResumen()},
