@@ -583,7 +583,7 @@ function entrar(){unlocked=true;lkMode='';$('#lock').hidden=true;cta='';ruta='';
 function checkLock(){document.body.dataset.rol=unlocked?miRol():'';document.body.classList.toggle('super',esSuper());document.body.classList.toggle('multi',MEMB.length>1);
   if(unlocked){const u=yoU();if(!u)return;if(u.rol==='cobra'&&u.ruta&&S.rutas[u.ruta]&&ruta!==u.ruta){ruta=u.ruta;setTimeout(render,0)}
     $('#quien').textContent='Sesión de '+u.nombre+' · '+ROL[u.rol];renderHome()}}
-function drawLock(m){lkMode=m||lkMode;const L=$('#lock');L.hidden=false;const em=fbUser&&fbUser.email||'';let h='<h1>Mis préstamos</h1>';
+function drawLock(m){const same=(m||lkMode)===lkMode&&!$('#lock').hidden&&$('#lkBox form');lkMode=m||lkMode;const L=$('#lock');if(same&&['crear','migrar'].includes(lkMode)){lkErr(lkMsg);return}L.hidden=false;const em=fbUser&&fbUser.email||'';let h='<h1>Mis préstamos</h1>';
   if(lkMode==='cargando')h+='<p class="mute">Cargando…</p>';
   else if(lkMode==='login')h+=`<p>Entra con tu cuenta de Google.</p><button class="btn big" type="button" data-lk="google">Entrar con Google</button><p class="err" id="lkE">${esc(lkMsg)}</p>
 <p class="mute small">¿Eres trabajador nuevo? Pídele al administrador que te registre con tu Gmail en Trabajadores.</p>`;
@@ -607,12 +607,12 @@ $('#lock').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagat
 async function entrarGoogle(){if(!FB.au)return;const {GoogleAuthProvider,signInWithPopup,signInWithRedirect}=FB.au,p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});lkMsg='';lkErr('');
   try{await signInWithPopup(FB.auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code)){try{await signInWithRedirect(FB.auth,p)}catch(x){lkErr(errTxt(x))}}else if(e.code!=='auth/cancelled-popup-request')lkErr(errTxt(e))}}
 async function escribirMuchos(ops,aviso){let n=0;for(let i=0;i<ops.length;i+=20){await Promise.all(ops.slice(i,i+20).map(([r,o])=>FB.fs.setDoc(r,o)));n+=Math.min(20,ops.length-i);if(aviso&&ops.length>40)toast(aviso+' '+n+' de '+ops.length)}}
-async function crearNegocio(f,migrar){const em=yo,nombre=f.nombre.value.trim();if(!nombre)return lkErr('Escribe el nombre de tu negocio.');const {writeBatch,doc,collection,getDocs}=FB.fs,now=Date.now(),nid=uid();
+async function crearNegocio(f,migrar){const em=yo,inp=f.querySelector('[name=nombre]');const nombre=(inp&&inp.value||'').trim()||('Negocio de '+((fbUser&&fbUser.displayName)||em.split('@')[0]).split(' ')[0]);let paso='crear el negocio';const {writeBatch,doc,collection,getDocs}=FB.fs,now=Date.now(),nid=uid();
   const neg=esSuper()?{nombre,owner:em,estado:'activo',activoHasta:now,prueba:false,creado:now}:{nombre,owner:em,estado:'activo',activoHasta:now+PRUEBA,prueba:true,creado:now};const ops=[[doc(FB.db,'negocios',nid),neg],[doc(FB.db,'negocios',nid,'usuarios',em),{id:em,email:em,nombre:(fbUser.displayName||em.split('@')[0]),rol:'admin',estado:'activo',cuentas:[],ruta:'',creado:now}]];
-  try{if(migrar){for(const col of ['usuarios','cuentas',...DATA]){const s=await getDocs(collection(FB.db,col));s.forEach(x=>{const o={...x.data(),id:x.id};if(col==='usuarios'){if(x.id===em||!o.email)return;o.email=String(o.email).toLowerCase()}if(DATA.includes(col))o.cuenta=o.cuenta||'principal';ops.push([doc(FB.db,'negocios',nid,col,x.id),limpio(o)])})}}
-    const b=writeBatch(FB.db);for(const [r,o] of ops.slice(0,2))b.set(r,o);await b.commit();
+  try{if(migrar){paso='leer tus datos';for(const col of ['usuarios','cuentas',...DATA]){const s=await getDocs(collection(FB.db,col));s.forEach(x=>{const o={...x.data(),id:x.id};if(col==='usuarios'){if(x.id===em||!o.email)return;o.email=String(o.email).toLowerCase()}if(DATA.includes(col))o.cuenta=o.cuenta||'principal';ops.push([doc(FB.db,'negocios',nid,col,x.id),limpio(o)])})}paso='crear el negocio'}
+    const b=writeBatch(FB.db);for(const [r,o] of ops.slice(0,2))b.set(r,o);await b.commit();paso='pasar tus datos';
     await escribirMuchos(ops.slice(2),'Pasando tus datos…');
-    toast(migrar?'Tus datos ya están en tu negocio':'Negocio creado: tienes 30 días gratis')}catch(e){lkErr(errTxt(e))}}
+    toast(migrar?'Tus datos ya están en tu negocio':'Negocio creado: tienes 30 días gratis')}catch(e){lkErr(errTxt(e)+' Paso: '+paso+'.')}}
 async function salirSesion(){close();$('#gOv').hidden=true;try{await FB.au.signOut(FB.auth)}catch(e){location.reload()}}
 $('#lock').addEventListener('click',async e=>{const a=e.target.closest('[data-lk]');if(!a)return;const k=a.dataset.lk;if(a.disabled)return;a.disabled=true;
   try{if(k==='google')await entrarGoogle();else if(k==='salir')await salirSesion();else if(k==='reintentar')location.reload();else if(k==='neg')abrirNegocio(a.dataset.id);else if(k==='elegir'){pararNeg();drawLock('elegir')}else if(k==='panel')abrirPanel()}finally{if(a.isConnected)a.disabled=false}});
