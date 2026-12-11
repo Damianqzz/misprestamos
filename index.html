@@ -342,7 +342,7 @@ const LK='ventas-credito-v1';
 try{ruta=localStorage.getItem(LK+'-ruta')||''}catch(e){}
 const FBCFG={apiKey:"AIzaSyBbpV9g5H_PXUWZ8puSpMiNgmWMClnZ-Ig",authDomain:"misprestamos-48b5a.firebaseapp.com",projectId:"misprestamos-48b5a",storageBucket:"misprestamos-48b5a.firebasestorage.app",messagingSenderId:"82856187679",appId:"1:82856187679:web:c3bd1f037120b00dee022a"};
 const FBV='10.12.2',FBURL=window.FB_URL||('https://www.gstatic.com/firebasejs/'+FBV+'/');
-const FB={};let subs=[],nsubs=[],dsubs=[],datosKey='',fbUser=null,QM={},NID='',NEG=null,MEMB=[],NEGS={},legado=null;
+const FB={};let saliendo=false,idxUrl='';let subs=[],nsubs=[],dsubs=[],datosKey='',fbUser=null,QM={},NID='',NEG=null,MEMB=[],NEGS={},legado=null;
 const SUPER='ppxorner@gmail.com',WA='593989200132',PRECIO=15,PRUEBA=30*864e5,DIA=864e5;
 const esSuper=()=>String(fbUser&&fbUser.email||'').toLowerCase()===SUPER;
 const NP=(...p)=>FB.fs.doc(FB.db,'negocios',NID,...p.map(String));const NC=c=>FB.fs.collection(FB.db,'negocios',NID,c);
@@ -369,8 +369,8 @@ function sesion(u){subs.forEach(f=>{try{f()}catch(e){}});subs=[];pararNeg();MEMB
     MEMB=s.docs.filter(d=>d.ref.parent.parent&&d.ref.parent.parent.parent&&d.ref.parent.parent.parent.id==='negocios').map(d=>({nid:d.ref.parent.parent.id,...d.data()})).filter(m=>m.estado==='activo');
     for(const m of MEMB)if(!NEGS[m.nid]){try{const x=await getDoc(doc(FB.db,'negocios',m.nid));if(x.exists())NEGS[m.nid]={...x.data(),id:m.nid}}catch(e){}}
     if(!MEMB.length&&legado===null){try{const x=await getDoc(doc(FB.db,'config','negocio'));legado=x.exists()&&x.data().owner===em?x.data():false}catch(e){legado=false}}
-    decidir()},e=>{if(saliendo||fbUser!==u)return;lkMsg=errTxt(e);drawLock('error')}))}
-function decidir(){if(NID&&MEMB.some(m=>m.nid===NID))return;if(NID)pararNeg();
+    if(idxUrl)return;decidir()},e=>{if(saliendo||fbUser!==u)return;const m=String(e&&e.message||'').match(/https:\/\/console\.firebase\.google\.com\S+/);if(m){idxUrl=m[0].replace(/[).,]+$/,'');pararNeg();lkMsg='Falta un ajuste en Firebase (un índice) para que la app encuentre los negocios de cada Gmail.'}else lkMsg=errTxt(e);drawLock('error')}))}
+function decidir(){if(idxUrl)return;if(NID&&MEMB.some(m=>m.nid===NID))return;if(NID)pararNeg();
   if(!MEMB.length)return drawLock(legado?'migrar':'crear');
   let last='';try{last=localStorage.getItem(LK+'-neg-'+yo)||''}catch(e){}
   if(MEMB.length===1)return abrirNegocio(MEMB[0].nid);if(MEMB.some(m=>m.nid===last))return abrirNegocio(last);drawLock('elegir')}
@@ -599,6 +599,7 @@ ${esSuper()?'<button class="btn ghost" type="button" data-lk="panel">Panel de ne
     h+=`<p class="prev"><b>${esc(n.nombre||'Tu negocio')}</b> está suspendido${n.activoHasta?' desde el '+fd(ds(new Date(+n.activoHasta))):''}.</p>
 ${dueño?`<p>Para activarlo, paga <b>$${cuota(nc)}</b> por mes y envía el comprobante.</p><a class="btn big wa" href="${esc('https://wa.me/'+WA+'?text='+encodeURIComponent('Hola, quiero pagar Mis préstamos para el negocio '+(n.nombre||'')+' ('+em+').'))}" target="_blank" rel="noopener">Pagar por WhatsApp</a><p class="mute small">WhatsApp 0989200132</p>`:'<p class="mute">Avísale al dueño del negocio para que lo active.</p>'}
 ${MEMB.length>1?'<button class="btn ghost" type="button" data-lk="elegir">Elegir otro negocio</button>':''}${esSuper()?'<button class="btn ghost" type="button" data-lk="panel">Panel de negocios</button>':''}<button class="lnk" type="button" data-lk="salir">Cerrar sesión</button>`}
+  else if(idxUrl)h+=`<p class="err" id="lkE">${esc(lkMsg)}</p><div class="prev" style="text-align:left">1. Toca <b>Arreglar en Firebase</b>.<br>2. En Firebase toca <b>Crear</b> o <b>Guardar</b>.<br>3. Espera unos 5 minutos y toca <b>Reintentar</b>.</div><a class="btn big" href="${esc(idxUrl)}" target="_blank" rel="noopener">Arreglar en Firebase</a><button class="btn ghost" type="button" data-lk="reintentar">Reintentar</button>${fbUser?'<button class="lnk" type="button" data-lk="salir">Cerrar sesión</button>':''}`;
   else h+=`<p class="err" id="lkE">${esc(lkMsg||'Algo falló.')}</p><button class="btn big" type="button" data-lk="reintentar">Reintentar</button>${fbUser?'<button class="lnk" type="button" data-lk="salir">Cerrar sesión</button>':''}`;
   $('#lkBox').innerHTML=h;L.scrollTop=0}
 const lkErr=m=>{const e=$('#lkE');if(e)e.textContent=m;return false};
@@ -613,7 +614,6 @@ async function crearNegocio(f,migrar){const em=yo,inp=f.querySelector('[name=nom
     const b=writeBatch(FB.db);for(const [r,o] of ops.slice(0,2))b.set(r,o);await b.commit();paso='pasar tus datos';
     await escribirMuchos(ops.slice(2),'Pasando tus datos…');
     toast(migrar?'Tus datos ya están en tu negocio':'Negocio creado: tienes 30 días gratis')}catch(e){lkErr(errTxt(e)+' Paso: '+paso+'.')}}
-let saliendo=false;
 async function salirSesion(){close();$('#gOv').hidden=true;saliendo=true;subs.forEach(f=>{try{f()}catch(e){}});subs=[];pararNeg();if(pUnsub){try{pUnsub()}catch(e){}pUnsub=null}try{await FB.au.signOut(FB.auth)}catch(e){location.reload()}}
 $('#lock').addEventListener('click',async e=>{const a=e.target.closest('[data-lk]');if(!a)return;const k=a.dataset.lk;if(a.disabled)return;a.disabled=true;
   try{if(k==='google')await entrarGoogle();else if(k==='salir')await salirSesion();else if(k==='reintentar')location.reload();else if(k==='neg')abrirNegocio(a.dataset.id);else if(k==='elegir'){pararNeg();drawLock('elegir')}else if(k==='panel')abrirPanel()}finally{if(a.isConnected)a.disabled=false}});
