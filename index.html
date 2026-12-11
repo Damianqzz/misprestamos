@@ -92,7 +92,7 @@ h2{font-size:24px;line-height:1.1;margin:0 52px 6px 0}
 .cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cg span{display:block;font-size:13px;opacity:.88}.cg b{font:700 clamp(18px,4vw,24px)/1.1 Outfit,sans-serif;white-space:nowrap}.cg div:first-child b{font-size:clamp(26px,6vw,34px)}.cg b.neg{color:#ff8a80}
 @media(max-width:600px){.cg{grid-template-columns:1fr 1fr}.cg div:first-child{grid-column:1/-1}}
 .cjt{width:100%;border-collapse:collapse;margin:10px 0 16px}.cjt td{padding:7px 0;border-bottom:1px solid var(--line)}.cjt .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cjt .tot td{font-weight:700;border-bottom:0;font-size:18px}
-.avw{flex:none;display:grid;justify-items:center;gap:4px}.avr{display:block;border-radius:50%;padding:3px;box-shadow:inset 0 0 0 2.5px var(--rc)}.avr.ok{--rc:var(--ok)}.avr.late{--rc:var(--late)}.avr.venc{--rc:#ef5350}.est{min-width:28px;height:20px;padding:0 6px;border-radius:10px;font-size:12px;font-weight:700;display:grid;place-items:center;line-height:1}.est.ok{background:var(--brand);color:var(--on)}.est.late{background:var(--late);color:#2a2000}.est.venc{background:#ef5350;color:#fff}
+.avw{flex:none;display:grid;justify-items:center;gap:4px}.avr{display:block;border-radius:50%;padding:3px;box-shadow:inset 0 0 0 2.5px var(--rc)}.avr.ok,.avr.hoy{--rc:var(--ok)}.avr.late{--rc:var(--late)}.avr.venc{--rc:#ef5350}.est{min-width:28px;height:20px;padding:0 6px;border-radius:10px;font-size:12px;font-weight:700;display:grid;place-items:center;line-height:1}.est.ok,.est.hoy{background:var(--brand);color:var(--on)}.cbt{display:none;gap:2px;margin-right:-8px}body[data-tab=cobros] .cbt{display:flex}.cbt button{width:44px;height:44px;border:0;background:none;color:var(--ink);border-radius:50%;display:grid;place-items:center;cursor:pointer}.cbt button:active{background:var(--soft)}.cbt svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cbt .inf{color:#f5c518}.leg{display:grid;gap:14px;margin:14px 0}.leg div{display:flex;align-items:center;gap:14px}.leg .est{min-width:36px;height:26px;font-size:14px}.gd{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:12px 0}.gd div{background:var(--soft);border-radius:12px;padding:10px 12px}.gd b{display:block;font-size:20px}.est.late{background:var(--late);color:#2a2000}.est.venc{background:#ef5350;color:#fff}
 #lock{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto}.lk .frm{width:100%;text-align:left;margin-top:6px}.lk .btn.big{margin-top:4px}.perf{background:var(--soft);border-radius:14px;padding:12px;text-align:center}.perf p{margin:0 0 10px!important;font-weight:600}.perf .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pf{position:relative;justify-items:center;padding:10px 2px;font-size:13px}.pf input{position:absolute;opacity:0;pointer-events:none}.pf:has(input:checked){border-color:var(--brand2);background:#123a2c;color:var(--brand2)}.pf:has(input:focus-visible){outline:3px solid color-mix(in srgb,var(--brand2) 45%,transparent)}
 .lkB{display:grid;gap:10px;width:100%;margin-top:8px}.lkB .row{justify-content:center;margin:0}.btn.amar{background:var(--late);color:#2a2000}
 body[data-rol=cobra] :is([data-act=importar],[data-go=permisos],[data-act=asignarTrab],#mnu [data-act=editCuenta],[data-go=trabajadores],[data-go=rutas],[data-go=inversiones],[data-act=delCod],[data-act=nuevaCuenta],[data-act=editCuenta],[data-act=delVenta],[data-act=anular],[data-act=delCaja],[data-act=cajaMov][data-id=inversion],[data-act=cajaMov][data-id=retiro],[data-tab=rutas],#rBar,[data-act=respaldo],[data-act=delMet],[data-act=usuarios],[data-act=delRuta],[data-act=editRuta]),
@@ -156,7 +156,7 @@ body:is([data-rol=cobra],[data-rol=super]) .gov{display:none!important}
 <body>
 <header class="top"><div class="in">
   <div class="row" style="justify-content:space-between;margin:0;align-items:center"><button class="lnk back" id="volver" data-act="volver">‹ Mis cuentas</button><button class="dots3" data-act="mnu" aria-label="Más opciones" aria-haspopup="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg></button></div>
-  <div class="tt"><h1 id="cTit">Mis préstamos</h1></div>
+  <div class="tt" style="align-items:center"><h1 id="cTit">Mis préstamos</h1><span class="cbt"><button data-act="cbBuscar" aria-label="Buscar cliente"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button><button data-act="gestion" aria-label="Gestión diaria"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button><button class="inf" data-act="ayudaCol" aria-label="Ayuda de colores"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></button></span></div>
   <div class="bien"><p id="mMail"></p><p class="mute small" id="mCta"></p></div>
   <label class="rbar" id="rBar" hidden>Ruta <select id="rSel"></select></label>
   <div class="kpis">
@@ -200,7 +200,7 @@ body:is([data-rol=cobra],[data-rol=super]) .gov{display:none!important}
     </ul>
   </section>
   <section class="view" id="v-cobros" hidden>
-    <p class="mute small" style="margin-top:0">Primero los atrasados, luego por fecha de la próxima cuota.</p>
+    <input id="qCob" type="search" placeholder="Buscar cliente por nombre o teléfono" autocomplete="off" hidden style="width:100%;margin:0 0 12px"><p class="mute small" style="margin-top:0">Primero los atrasados, luego por fecha de la próxima cuota.</p>
     <ul class="list" id="lCobros"></ul>
   </section>
   <section class="view" id="v-clientes" hidden>
@@ -330,11 +330,11 @@ function resumenDia(f){const r={cobrado:0,prestado:0,gastado:0,ingresado:0,inver
   r.ini=caja(addI(f,'diario',-1)).disp;r.fin=caja(f).disp;return r}
 const FILAS=[['cobrado','Cobrado','abono','abonos','+'],['prestado','Prestado','préstamo','préstamos','−'],['gastado','Gastado','gasto','gastos','−'],['ingresado','Otros ingresos','ingreso','ingresos','+'],['invertido','Invertido','inversión','inversiones','+'],['retirado','Retirado','retiro','retiros','−'],['multas','Multas','multa','multas',''],['descuentos','Descuentos','descuento','descuentos','']];
 function filasRes(R,todas){return FILAS.filter(x=>todas||x[0]==='cobrado'||x[0]==='prestado'||R.n[x[0]]).map(([k,l,s1,s2,sg])=>{const c=R.n[k]||0;return `<tr><td>${l}<div class="lbl">${c} ${c===1?s1:s2}</div></td><td class="n">${R[k]>0&&sg?sg:''}${money(R[k])}</td></tr>`}).join('')}
-function estV(c){return c.pagada?null:c.vencido?{k:'venc',n:c.atrN}:c.atrN>0?{k:'late',n:c.atrN}:{k:'ok',n:0}}
+function estV(c){return c.pagada?null:c.vencido?{k:'venc',n:c.atrN}:c.atrN>0?{k:'late',n:c.atrN}:c.prox===today()?{k:'hoy',n:0}:{k:'ok',n:0}}
 function estCli(id){let st=null;for(const v of Object.values(S.ventas)){if(v.clienteId!==id)continue;const e=estV(calc(v));if(!e)continue;
-  if(!st)st={k:'ok',n:0};if(e.k==='venc')st.k='venc';else if(e.k==='late'&&st.k==='ok')st.k='late';st.n+=e.n}return st}
-function avE(cl,st,big){if(!st)return av(cl,big);const t=st.k==='ok'?'✓':String(st.n);
-  return `<span class="avw"><span class="avr ${st.k}">${av(cl,big)}</span><span class="est ${st.k}" title="${st.k==='ok'?'Al día':st.k==='late'?st.n+' cuotas atrasadas':'Vencido'}">${t}</span></span>`}
+  if(!st)st={k:'ok',n:0};if(e.k==='venc')st.k='venc';else if(e.k==='late'&&st.k!=='venc')st.k='late';else if(e.k==='hoy'&&st.k==='ok')st.k='hoy';st.n+=e.n}return st}
+function avE(cl,st,big){if(!st)return av(cl,big);const t=st.k==='ok'?'✓':st.k==='hoy'?'$':String(st.n);
+  return `<span class="avw"><span class="avr ${st.k}">${av(cl,big)}</span><span class="est ${st.k}" title="${st.k==='ok'?'Al día':st.k==='hoy'?'Al día, paga hoy':st.k==='late'?st.n+' cuotas atrasadas':'Vencido'}">${t}</span></span>`}
 function saldoCli(id){return Object.values(S.ventas).filter(v=>v.clienteId===id).reduce((s,v)=>s+calc(v).saldo,0)}
 
 /* --- guardar: Firebase --- */
@@ -421,7 +421,8 @@ function render(){
   const ms=Object.values(S.metodos).sort(byName),porM={};
   for(const a of Object.values(S.abonos))if(String(a.fecha).slice(0,7)===mes&&(a.tipo||'abono')==='abono'&&!a.anulado&&a.metodo&&enRuta(cliA(a)))porM[a.metodo]=(porM[a.metodo]||0)+(+a.monto||0);
   $('#lMet').innerHTML=ms.length?ms.map(m=>`<button class="chip" data-act="met" data-id="${esc(m.id)}"><b>${esc(m.nombre)}</b><span>${money(porM[m.id]||0)} este mes</span></button>`).join(''):'<p class="mute small" style="margin:0">Agrega cómo te pagan: efectivo, transferencia a tu banco, etc. Al registrar un abono eliges una.</p>';
-  $('#lCobros').innerHTML=mode==='cargando'?'<li class="empty">Cargando…</li>':act.length?act.map(x=>rowVenta(x.v,x.c)).join(''):vs.length?emptyMsg('Nadie te debe nada','Todos los préstamos están pagados.'):emptyMsg('Aún no hay préstamos','Agrega tu primer cliente y su préstamo, como harías en una tarjeta de papel.','nuevaVenta','+ Nuevo préstamo');
+  const qc=($('#qCob').value||'').trim().toLowerCase(),actQ=qc?act.filter(x=>{const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').toLowerCase().includes(qc)||String(cl.tel||'').includes(qc)||String(cl.ced||'').includes(qc)}):act;
+  $('#lCobros').innerHTML=mode==='cargando'?'<li class="empty">Cargando…</li>':qc&&!actQ.length?'<li class="empty">Ningún cliente con «'+esc(qc)+'».</li>':actQ.length?actQ.map(x=>rowVenta(x.v,x.c)).join(''):vs.length?emptyMsg('Nadie te debe nada','Todos los préstamos están pagados.'):emptyMsg('Aún no hay préstamos','Agrega tu primer cliente y su préstamo, como harías en una tarjeta de papel.','nuevaVenta','+ Nuevo préstamo');
   const q=$('#q').value.trim().toLowerCase();
   const cs=Object.values(S.clientes).filter(c=>rutaOk(c.ruta)).filter(c=>!q||String(c.nombre).toLowerCase().includes(q)||String(c.tel||'').includes(q)||String(c.ced||'').includes(q)).sort(byName);
   $('#lClientes').innerHTML=cs.length?cs.map(c=>{const s=saldoCli(c.id),l=late.has(c.id);return `<li class="item${l?' late':''}">${avE(c,estCli(c.id))}<button class="main" data-act="cli" data-id="${esc(c.id)}"><span class="nm">${esc(c.nombre)}</span><span class="sub">${c.inactivo?'Inactivo · ':''}${l?'Tiene cuotas atrasadas':esc(c.tel||'Sin teléfono')}${!ruta&&c.ruta&&nomRuta(c.ruta)?' · '+esc(nomRuta(c.ruta)):''}</span></button><div class="side"><span class="amt">${money(s)}</span><span class="lbl">debe</span></div></li>`}).join(''):q?emptyMsg('Nadie con ese nombre',''):emptyMsg('Sin clientes todavía','Cada cliente tendrá su propia tarjeta con lo que le prestaste y lo que ha abonado.','nuevoCli','+ Agregar cliente');
@@ -717,7 +718,7 @@ ${usuarios().some(u=>u.rol!=='admin')?'':'<p class="mute small">Para asignar un 
 ${id?(vacia&&Object.keys(F.cuentas).length>1?`<button type="button" class="btn ghost" data-act="delCuenta" data-id="${esc(id)}">Borrar cuenta</button>`:Object.keys(F.cuentas).length>1?`<button type="button" class="btn ghost" style="color:#ef5350;border-color:#ef5350" data-act="delCuentaTodo" data-id="${esc(id)}">Borrar cuenta con todo</button>`:'<p class="mute small">Es tu única cuenta, no se puede borrar.</p>'):''}</form>`)}
 
 const TABS=['permisos','trabajadores','menu','cobros','clientes','codeudores','ventas','gastos','inversiones','resumen','cuadre','rutas','config'];
-const TIT={permisos:'Permisos de la cuenta',trabajadores:'Trabajadores',cobros:'Cobros',clientes:'Clientes',codeudores:'Codeudores',ventas:'Préstamos',gastos:'Gastos e ingresos',inversiones:'Inversiones y retiros',resumen:'Resumen diario',cuadre:'Cuadre',rutas:'Rutas',config:'Configuración'};
+const TIT={permisos:'Permisos de la cuenta',trabajadores:'Trabajadores',cobros:'Cobrar hoy',clientes:'Clientes',codeudores:'Codeudores',ventas:'Préstamos',gastos:'Gastos e ingresos',inversiones:'Inversiones y retiros',resumen:'Resumen diario',cuadre:'Cuadre',rutas:'Rutas',config:'Configuración'};
 const NOGO={cobra:['rutas','inversiones','trabajadores','permisos'],super:['trabajadores','permisos']};
 function showTab(){tab=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'menu';if((NOGO[miRol()]||[]).includes(tab)||tab==='cuadre'&&cta&&!perm('cuadre'))tab='menu';
   for(const t of TABS)$('#v-'+t).hidden=t!==tab;document.body.dataset.tab=tab;
@@ -931,7 +932,7 @@ const SUB={
   abono(f,wa){const v=S.ventas[f.dataset.id];if(!v)return close();const m=num(f.monto.value),c=calc(v);
     if(isNaN(m)||m<=0)return err('Escribe un monto mayor que cero.');if(m>c.saldo+0.005)return err('Es más de lo que debe en este crédito ('+money(c.saldo)+').');
     let mt=f.metodo?S.metodos[f.metodo.value]:null;if(f.metodo&&f.metodo.value==='__ef'){mt={id:uid(),nombre:'Efectivo',creado:Date.now()};put('metodos',mt)}
-    const ab={id:uid(),ventaId:v.id,clienteId:v.clienteId,monto:Math.round(m*100)/100,fecha:f.fecha.value,nota:f.nota.value.trim(),metodo:mt?mt.id:'',metodoNombre:mt?mt.nombre:'',creado:Date.now()};put('abonos',ab);toast(wa?'Abono registrado. Abriendo WhatsApp…':'Abono registrado');if(wa)setTimeout(()=>verCli(v.clienteId),300);else verCli(v.clienteId);return true}
+    const ab={id:uid(),por:yo,porNombre:(yoU()||{}).nombre||'',ventaId:v.id,clienteId:v.clienteId,monto:Math.round(m*100)/100,fecha:f.fecha.value,nota:f.nota.value.trim(),metodo:mt?mt.id:'',metodoNombre:mt?mt.nombre:'',creado:Date.now()};put('abonos',ab);toast(wa?'Abono registrado. Abriendo WhatsApp…':'Abono registrado');if(wa)setTimeout(()=>verCli(v.clienteId),300);else verCli(v.clienteId);return true}
 };
 function armed(b,txt){if(b.dataset.armed)return true;b.dataset.armed='1';const o=b.textContent;b.textContent=txt;b.classList.add('warn');setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=o;b.classList.remove('warn')}},4000);return false}
 function abrirMnu(b){const m=$('#mnu'),r=b.getBoundingClientRect();m.hidden=false;$('#mnuBg').hidden=false;m.style.top=Math.round(r.bottom+4)+'px';m.style.right=Math.max(12,Math.min(Math.round(innerWidth-r.right),innerWidth-12-m.offsetWidth))+'px';const f=m.querySelector('button:not([style*="none"])');if(f&&matchMedia('(min-width:700px)').matches)f.focus()}
@@ -956,7 +957,13 @@ const ACT={
   codDesdeVenta:()=>{const f=$('form[data-form=venta]');afterCod=f&&f.cli.value||'';formCod()},
   delCod:(id,b)=>{if(codDe(id).length)return toast('Garantiza préstamos: no se puede borrar.');if(armed(b,'Toca otra vez para borrar')){del('codeudores',id);close()}},
   inicio:()=>{close();$('#gOv').hidden=true;cta='';ruta='';rebuild();location.hash='menu';showTab();render()},volver:()=>{if(tab==='menu'||(tab==='trabajadores'&&!cta))ACT.inicio();else{location.hash='menu';scrollTo(0,0)}},abrirCuenta:id=>abrirCuenta(id),
-  nuevaCuenta:()=>formCuenta(),editCuenta:id=>formCuenta(id||cta),delCuentaTodo:id=>{const c=F.cuentas[id];if(!c||miRol()!=='admin')return;const n=k=>Object.values(F[k]).filter(r=>ctaDe(r)===id).length;
+  nuevaCuenta:()=>formCuenta(),editCuenta:id=>formCuenta(id||cta),cbBuscar:()=>{const i=$('#qCob');i.hidden=!i.hidden;if(i.hidden){i.value='';render()}else i.focus()},
+  ayudaCol:()=>sheet(`<h2>Ayuda</h2><div class="leg"><div><span class="est ok">✓</span><span>Al día, sin cuota para hoy</span></div><div><span class="est hoy">$</span><span>Al día, le toca pagar hoy</span></div><div><span class="est late">3</span><span>En mora: el número son las cuotas atrasadas</span></div><div><span class="est venc">9</span><span>Vencido (ya pasó la última cuota): el número son las cuotas atrasadas</span></div></div><button class="btn big" data-act="cerrarHoja">Aceptar</button>`),
+  gestion:()=>{const t=today(),ab=Object.values(S.abonos).filter(a=>!a.anulado&&a.fecha===t&&(a.tipo||'abono')==='abono'&&enRuta(cliA(a))).sort((a,b)=>(+b.creado||0)-(+a.creado||0));const tot=ab.reduce((x,a)=>x+(+a.monto||0),0);
+    const hr=a=>a.creado?new Date(+a.creado).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'}):'';const quien=a=>a.porNombre||((S.usuarios[a.por]||{}).nombre)||'';
+    sheet(`<h2>Gestión diaria</h2><div class="mute">${esc(fd(t))}</div><div class="gd"><div><span class="mute small">Abonos</span><b>${ab.length}</b></div><div><span class="mute small">Valor abonos</span><b>${money(tot)}</b></div></div>
+${ab.length?`<ul class="list">${ab.map(a=>{const cl=S.clientes[cliA(a)]||{nombre:'Cliente borrado'};return `<li class="item"><button class="main" data-act="cli" data-id="${esc(cliA(a))}"><span class="nm">${esc(cl.nombre)}</span><span class="sub">${esc([hr(a),quien(a),a.metodoNombre].filter(Boolean).join(' · '))}</span></button><div class="side"><span class="amt">${money(+a.monto||0)}</span></div></li>`}).join('')}</ul>`:'<p class="mute" style="text-align:center;margin:30px 0">Hoy todavía no hay abonos.</p>'}`)},
+  delCuentaTodo:id=>{const c=F.cuentas[id];if(!c||miRol()!=='admin')return;const n=k=>Object.values(F[k]).filter(r=>ctaDe(r)===id).length;
     sheet(`<h2>Borrar cuenta con todo</h2><p>Se borra <b>${esc(c.nombre||'')}</b> con <b>${n('clientes')} clientes</b>, <b>${n('ventas')} préstamos</b>, ${n('abonos')} abonos y ${n('caja')} movimientos de caja. <b>No se puede deshacer.</b></p>
 <form class="frm" data-form="borrarCta" data-id="${esc(id)}" novalidate><label>Para confirmar, escribe el nombre de la cuenta: <b>${esc(c.nombre||'')}</b><input name="conf" autocomplete="off" autocapitalize="none"></label><p class="err" id="err" hidden></p><button class="btn big warn">Borrar todo</button></form>`)},
   delCuenta:(id,b)=>{if(armed(b,'Toca otra vez para borrar')){del('cuentas',id);close()}},usuario:id=>formUsuario(id),
@@ -1008,7 +1015,7 @@ document.addEventListener('change',e=>{const i=e.target.closest('[data-perm]');i
       if(!$('#gOv').hidden)$('#gOv').hidden=true;else if(!$('#ov').hidden)close();else ACT.volver();scrollTo(0,0);requestAnimationFrame(()=>els.forEach(el=>el.style.transition=''))},170)}
     else{mover(0);setTimeout(()=>els.forEach(el=>el.style.transition=''),200)}};
   document.addEventListener('touchend',fin,{passive:true});document.addEventListener('touchcancel',fin,{passive:true})}
-$('#q').addEventListener('input',render);$('#qc').addEventListener('input',renderCod);$('#rSel').addEventListener('change',e=>setRuta(e.target.value));$('#vp').addEventListener('change',render);
+$('#q').addEventListener('input',render);$('#qCob').addEventListener('input',render);$('#qc').addEventListener('input',renderCod);$('#rSel').addEventListener('change',e=>setRuta(e.target.value));$('#vp').addEventListener('change',render);
 addEventListener('hashchange',showTab);
 showTab();render();init();
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
