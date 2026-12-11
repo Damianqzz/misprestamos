@@ -380,7 +380,7 @@ function abrirNegocio(nid){pararNeg();NID=nid;try{localStorage.setItem(LK+'-neg-
     if(!me||me.estado!=='activo'){unlocked=false;pararDatos();return drawLock('sin')}
     if(!vigente(NEG)&&!esSuper()){unlocked=false;pararDatos();return drawLock('suspendido')}
     const key=me.rol+'|'+(me.cuentas||[]).slice().sort().join(',');if(key!==datosKey)cargarDatos(me,key);else render()};
-  nsubs.push(onSnapshot(NP(),s=>{NEG=s.exists()?{...s.data(),id:nid}:null;if(NEG)NEGS[nid]=NEG;gN=true;paso()},e=>{gN=true;NEG=null;paso()}));
+  nsubs.push(onSnapshot(NP(),s=>{NEG=s.exists()?{...s.data(),id:nid}:null;if(NEG&&esSuper()&&NEG.owner===SUPER&&(+NEG.activoHasta||0)>Date.now()+3*365*DIA)FB.fs.updateDoc(NP(),{activoHasta:Date.now(),prueba:false}).catch(()=>{});if(NEG)NEGS[nid]=NEG;gN=true;paso()},e=>{gN=true;NEG=null;paso()}));
   nsubs.push(onSnapshot(NP('usuarios',yo),s=>{if(s.exists())F.usuarios[yo]={...s.data(),id:yo};else delete F.usuarios[yo];rebuild();gM=true;paso()},e=>{gM=true;paso()}))}
 function cargarDatos(me,key){pararDatos();datosKey=key;const {collection,doc,query,where,onSnapshot}=FB.fs;let pend=0;
   const listo=()=>{if(--pend===0){mode='nube';if(!unlocked)entrar();else render()}};
@@ -598,7 +598,7 @@ ${esSuper()?'<button class="btn ghost" type="button" data-lk="panel">Panel de ne
   else if(lkMode==='suspendido'){const n=NEG||{},me=F.usuarios[yo]||{},nc=Object.keys(F.cuentas).length||+n.nCuentas||1,dueño=me.rol==='admin';
     h+=`<p class="prev"><b>${esc(n.nombre||'Tu negocio')}</b> está suspendido${n.activoHasta?' desde el '+fd(ds(new Date(+n.activoHasta))):''}.</p>
 ${dueño?`<p>Para activarlo, paga <b>$${cuota(nc)}</b> por mes y envía el comprobante.</p><a class="btn big wa" href="${esc('https://wa.me/'+WA+'?text='+encodeURIComponent('Hola, quiero pagar Mis préstamos para el negocio '+(n.nombre||'')+' ('+em+').'))}" target="_blank" rel="noopener">Pagar por WhatsApp</a><p class="mute small">WhatsApp 0989200132</p>`:'<p class="mute">Avísale al dueño del negocio para que lo active.</p>'}
-${MEMB.length>1?'<button class="btn ghost" type="button" data-lk="elegir">Elegir otro negocio</button>':''}<button class="lnk" type="button" data-lk="salir">Cerrar sesión</button>`}
+${MEMB.length>1?'<button class="btn ghost" type="button" data-lk="elegir">Elegir otro negocio</button>':''}${esSuper()?'<button class="btn ghost" type="button" data-lk="panel">Panel de negocios</button>':''}<button class="lnk" type="button" data-lk="salir">Cerrar sesión</button>`}
   else h+=`<p class="err" id="lkE">${esc(lkMsg||'Algo falló.')}</p><button class="btn big" type="button" data-lk="reintentar">Reintentar</button>${fbUser?'<button class="lnk" type="button" data-lk="salir">Cerrar sesión</button>':''}`;
   $('#lkBox').innerHTML=h;L.scrollTop=0}
 const lkErr=m=>{const e=$('#lkE');if(e)e.textContent=m;return false};
@@ -607,7 +607,7 @@ $('#lock').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagat
 async function entrarGoogle(){if(!FB.au)return;const {GoogleAuthProvider,signInWithPopup,signInWithRedirect}=FB.au,p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});lkMsg='';lkErr('');
   try{await signInWithPopup(FB.auth,p)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment','auth/web-storage-unsupported'].includes(e.code)){try{await signInWithRedirect(FB.auth,p)}catch(x){lkErr(errTxt(x))}}else if(e.code!=='auth/cancelled-popup-request')lkErr(errTxt(e))}}
 async function crearNegocio(f,migrar){const em=yo,nombre=f.nombre.value.trim();if(!nombre)return lkErr('Escribe el nombre de tu negocio.');const {writeBatch,doc,collection,getDocs}=FB.fs,now=Date.now(),nid=uid();
-  const neg=esSuper()?{nombre,owner:em,estado:'activo',activoHasta:now+100*365*DIA,prueba:false,creado:now}:{nombre,owner:em,estado:'activo',activoHasta:now+PRUEBA,prueba:true,creado:now};const ops=[[doc(FB.db,'negocios',nid),neg],[doc(FB.db,'negocios',nid,'usuarios',em),{id:em,email:em,nombre:(fbUser.displayName||em.split('@')[0]),rol:'admin',estado:'activo',cuentas:[],ruta:'',creado:now}]];
+  const neg=esSuper()?{nombre,owner:em,estado:'activo',activoHasta:now,prueba:false,creado:now}:{nombre,owner:em,estado:'activo',activoHasta:now+PRUEBA,prueba:true,creado:now};const ops=[[doc(FB.db,'negocios',nid),neg],[doc(FB.db,'negocios',nid,'usuarios',em),{id:em,email:em,nombre:(fbUser.displayName||em.split('@')[0]),rol:'admin',estado:'activo',cuentas:[],ruta:'',creado:now}]];
   try{if(migrar){for(const col of ['usuarios','cuentas',...DATA]){const s=await getDocs(collection(FB.db,col));s.forEach(x=>{const o={...x.data(),id:x.id};if(col==='usuarios'){if(x.id===em||!o.email)return;o.email=String(o.email).toLowerCase()}if(DATA.includes(col))o.cuenta=o.cuenta||'principal';ops.push([doc(FB.db,'negocios',nid,col,x.id),limpio(o)])})}}
     for(let i=0;i<ops.length;i+=400){const b=writeBatch(FB.db);for(const [r,o] of ops.slice(i,i+400))b.set(r,o);await b.commit()}
     toast(migrar?'Tus datos ya están en tu negocio':'Negocio creado: tienes 30 días gratis')}catch(e){lkErr(errTxt(e))}}
@@ -636,10 +636,10 @@ function abrirPanel(){if(!esSuper())return;cerrarMnu();close();$('#panel').hidde
   pUnsub=onSnapshot(collection(FB.db,'negocios'),async s=>{PNEG={};s.forEach(x=>PNEG[x.id]={...x.data(),id:x.id});renderPanel();
     for(const id of Object.keys(PNEG)){try{const c=await getDocs(collection(FB.db,'negocios',id,'cuentas'));PCNT[id]=c.size}catch(e){}}renderPanel()},e=>toast('No se pudo leer: '+errTxt(e)))}
 function renderPanel(){const ns=Object.values(PNEG).sort((a,b)=>(+a.activoHasta||0)-(+b.activoHasta||0));let tot=0;
-  $('#lNeg').innerHTML=ns.length?ns.map(n=>{const nc=PCNT[n.id]??'…',m=cuota(+PCNT[n.id]||1),v=vigente(n),d=Math.ceil(((+n.activoHasta||0)-Date.now())/DIA);const mio=n.owner===SUPER;if(v&&!n.prueba&&!mio)tot+=m;
+  $('#lNeg').innerHTML=ns.length?ns.map(n=>{const nc=PCNT[n.id]??'…',m=cuota(+PCNT[n.id]||1),v=vigente(n),d=Math.ceil(((+n.activoHasta||0)-Date.now())/DIA);const mio=n.owner===SUPER;if(v&&!n.prueba)tot+=m;
     return `<div class="cta"><span class="nm">${esc(n.nombre||'Negocio')}</span><span class="sub" style="display:block">${esc(n.owner||'')}</span>
 <div class="cg3"><div><span>Cuentas</span><b>${nc}</b></div><div><span>Mensualidad</span><b>$${m}</b></div></div>
-<p class="${!v?'st late':d<=5&&!mio?'st late':'sub'}" style="margin:10px 0">${mio?'Tu negocio · sin cobro':n.estado!=='activo'?'Suspendido':!v?'Vencido el '+fd(ds(new Date(+n.activoHasta))):(n.prueba?'Prueba gratis':'Activo')+' hasta el '+fd(ds(new Date(+n.activoHasta)))+' ('+d+' días)'}</p>
+<p class="${!v?'st late':d<=5?'st late':'sub'}" style="margin:10px 0">${mio?'<b>Tu negocio</b> · ':''}${n.estado!=='activo'?'Suspendido':!v?'Vencido el '+fd(ds(new Date(+n.activoHasta))):(n.prueba?'Prueba gratis':'Activo')+' hasta el '+fd(ds(new Date(+n.activoHasta)))+' ('+d+' días)'}</p>
 <div class="row" style="margin:0"><button class="btn" data-act="pago" data-id="${esc(n.id)}">Registrar pago</button><button class="btn ghost" data-act="suspNeg" data-id="${esc(n.id)}">${n.estado==='activo'?'Suspender':'Activar'}</button></div></div>`}).join(''):'<p class="mute">Aún no hay negocios.</p>';
   $('#pRes').textContent=ns.length+(ns.length===1?' negocio':' negocios')+' · cobro mensual de los activos: $'+tot}
 function formPago(id){const n=PNEG[id];if(!n)return;const m=cuota(+PCNT[id]||1);
@@ -677,17 +677,17 @@ function formAsignar(id){const c=F.cuentas[id];if(!c)return;const s=selUsr('cobr
 ${s||'<p class="prev">Aún no tienes cobradores ni supervisores registrados.</p>'}<p class="err" id="err" hidden></p>
 ${s?'<button class="btn big">Guardar</button>':''}<button type="button" class="btn ghost" data-act="irTrab">${s?'Registrar otro trabajador':'Registrar trabajador'}</button></form>`)}
 function planTxt(extra=0){const n=NEG||{},nc=Object.keys(F.cuentas).length+extra,v=+n.activoHasta||0,f=v?fd(ds(new Date(v))):'';return{nc,monto:cuota(nc),f,dias:Math.ceil((v-Date.now())/DIA),prueba:!!n.prueba}}
-function renderPlan(){const el=$('#hPlan');if(!el)return;const u=yoU()||{};if(u.rol==='admin'&&NEG&&mode==='nube'&&NEG.nCuentas!==Object.keys(F.cuentas).length&&Object.keys(F.cuentas).length)FB.fs.updateDoc(NP(),{nCuentas:Object.keys(F.cuentas).length}).catch(()=>{});if(u.rol!=='admin'||!NEG||esSuper()&&NEG.owner===SUPER){el.innerHTML='';return}const p=planTxt(),aviso=p.dias<=5;
+function renderPlan(){const el=$('#hPlan');if(!el)return;const u=yoU()||{};if(u.rol==='admin'&&NEG&&mode==='nube'&&NEG.nCuentas!==Object.keys(F.cuentas).length&&Object.keys(F.cuentas).length)FB.fs.updateDoc(NP(),{nCuentas:Object.keys(F.cuentas).length}).catch(()=>{});if(u.rol!=='admin'||!NEG){el.innerHTML='';return}const p=planTxt(),aviso=p.dias<=5;
   el.innerHTML=`<div class="card" style="padding:12px 14px;margin:0 0 12px${aviso?';border-color:var(--late)':''}"><b>${esc(NEG.nombre||'')}</b><div class="sub">Plan: ${p.nc} ${p.nc===1?'cuenta':'cuentas'} · $${p.monto} al mes</div>
-<div class="${aviso?'st late':'sub'}" style="margin:2px 0 0">${p.prueba?'Prueba gratis hasta el '+p.f:'Próximo pago: $'+p.monto+' el '+p.f}${aviso?' ('+(p.dias<=0?'hoy':p.dias===1?'mañana':'en '+p.dias+' días')+')':''}</div>
-${aviso?`<a class="btn wa" style="margin-top:8px" href="${esc('https://wa.me/'+WA+'?text='+encodeURIComponent('Hola, quiero pagar Mis préstamos para el negocio '+(NEG.nombre||'')+': $'+p.monto+'.'))}" target="_blank" rel="noopener">Pagar por WhatsApp</a>`:''}</div>`}
+<div class="${aviso?'st late':'sub'}" style="margin:2px 0 0">${p.dias<0?'Vencido desde el '+p.f+' · $'+p.monto+' pendiente':(p.prueba?'Prueba gratis hasta el '+p.f:'Próximo pago: $'+p.monto+' el '+p.f)+(aviso?' ('+(p.dias<=0?'hoy':p.dias===1?'mañana':'en '+p.dias+' días')+')':'')}</div>
+${aviso&&esSuper()?'<button class="btn" style="margin-top:8px" data-act="abrirPanel">Registrar pago en el panel</button>':aviso?`<a class="btn wa" style="margin-top:8px" href="${esc('https://wa.me/'+WA+'?text='+encodeURIComponent('Hola, quiero pagar Mis préstamos para el negocio '+(NEG.nombre||'')+': $'+p.monto+'.'))}" target="_blank" rel="noopener">Pagar por WhatsApp</a>`:''}</div>`}
 function formCuenta(id){const c=F.cuentas[id]||{};const vacia=id&&!DATA.some(k=>Object.values(F[k]).some(r=>ctaDe(r)===id));
   sheet(`<h2>${id?'Editar cuenta':'Nueva cuenta de cobro'}</h2><form class="frm" data-form="cuenta" data-id="${esc(id||'')}" novalidate>
 <label>Nombre<input name="nombre" placeholder="Cobro Centro, Préstamos Norte…" value="${esc(c.nombre||'')}"></label>
 <label>Descripción (opcional)<input name="desc" placeholder="Socio, zona, capital inicial…" value="${esc(c.desc||'')}"></label>
 ${selUsr('cobrador','Cobrador','cobra',c.cobrador)}${selUsr('supervisor','Supervisor','super',c.supervisor)}
 ${usuarios().some(u=>u.rol!=='admin')?'':'<p class="mute small">Para asignar un cobrador o supervisor, primero regístralo en Trabajadores.</p>'}
-<p class="prev">Cada cuenta tiene sus propios clientes, préstamos, caja, rutas y cuadres.${id||esSuper()&&(NEG||{}).owner===SUPER?'':`<br><b>Con esta cuenta, tu próximo pago será de $${planTxt(1).monto} al mes.</b>`}</p><p class="err" id="err" hidden></p><button class="btn big">Guardar cuenta</button>
+<p class="prev">Cada cuenta tiene sus propios clientes, préstamos, caja, rutas y cuadres.${id?'':`<br><b>Con esta cuenta, tu próximo pago será de $${planTxt(1).monto} al mes.</b>`}</p><p class="err" id="err" hidden></p><button class="btn big">Guardar cuenta</button>
 ${id?(vacia&&Object.keys(F.cuentas).length>1?`<button type="button" class="btn ghost" data-act="delCuenta" data-id="${esc(id)}">Borrar cuenta</button>`:'<p class="mute small">Solo se puede borrar una cuenta vacía.</p>'):''}</form>`)}
 
 const TABS=['permisos','trabajadores','menu','cobros','clientes','codeudores','ventas','gastos','inversiones','resumen','cuadre','rutas','config'];
