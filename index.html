@@ -234,7 +234,7 @@ body:is([data-rol=cobra],[data-rol=super]) .gov{display:none!important}
   <section class="view" id="v-rutas" hidden>
     <ul class="list" id="lRutas" hidden></ul>
     <h2 style="margin:0 0 4px">Orden de visita</h2>
-    <p class="mute small" style="margin:0 0 10px">Mantén el dedo un momento sobre las rayitas ≡ hasta que el cliente se levante, y arrástralo a su lugar. Mientras lo sostienes, puedes mover la lista con otro dedo. Al terminar, toca «Guardar cambios». «Cobrar hoy» sale en este orden.</p>
+    <p class="mute small" style="margin:0 0 10px">Mantén el dedo un momento sobre un cliente hasta que se levante, y arrástralo a su lugar. Mientras lo sostienes, puedes mover la lista con otro dedo. Al terminar, toca «Guardar cambios». «Cobrar hoy» sale en este orden.</p>
     <div id="ordBar" hidden><span>Cambiaste el orden</span><button class="lnk" data-act="descartarRuta">Descartar</button><button class="btn" data-act="guardarRuta">Guardar cambios</button></div>
     <ol class="ord" id="lOrden"></ol>
     <h2 style="margin:26px 0 4px">Mapa de la ruta</h2>
@@ -483,14 +483,14 @@ function guardarOrden(li){const lis=[...$('#lOrden').children].filter(x=>x.datas
     li.classList.remove('hueco');cl.remove();requestAnimationFrame(()=>its.forEach(x=>x.style.transition=''));arr=null;pid=null;otros={};if(to!==from)marcarOrden();else if(!ordSucio)renderOrden()};
   document.addEventListener('touchstart',e=>{if(arr){for(const t of e.changedTouches)if(t.identifier!==pid)otros[t.identifier]=t.clientY;return}
     const li=e.target.closest&&e.target.closest('#lOrden li[data-cid]');if(!li||e.touches.length>1)return;const t=e.changedTouches[0];sx=t.clientX;sy=t.clientY;pid=t.identifier;ultY=sy;
-    if(e.target.closest('.g')){clearTimeout(t0);t0=setTimeout(()=>{t0=null;empezar(li,pid,ultY)},450)}},{passive:false});
+    clearTimeout(t0);t0=setTimeout(()=>{t0=null;empezar(li,pid,ultY)},450)},{passive:false});
   document.addEventListener('touchmove',e=>{if(t0){const t=[...e.changedTouches].find(x=>x.identifier===pid);if(t&&Math.hypot(t.clientX-sx,t.clientY-sy)>10){clearTimeout(t0);t0=null}return}
     if(!D)return;e.preventDefault();for(const t of e.changedTouches){if(t.identifier===pid){ultY=t.clientY;mover(ultY)}else{const p=otros[t.identifier];if(p!==undefined){scrollBy(0,p-t.clientY);otros[t.identifier]=t.clientY;mover(ultY)}}}},{passive:false});
   const fin=e=>{if(t0&&[...e.changedTouches].some(x=>x.identifier===pid)){clearTimeout(t0);t0=null;return}if(!D)return;for(const t of e.changedTouches){if(t.identifier===pid)soltar();else delete otros[t.identifier]}};
   document.addEventListener('touchend',fin);document.addEventListener('touchcancel',fin);
   document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('#lOrden'))e.preventDefault()});
   document.addEventListener('mousedown',e=>{const li=e.target.closest&&e.target.closest('#lOrden li[data-cid]');if(!li||e.button)return;sx=e.clientX;sy=e.clientY;ultY=sy;
-    if(e.target.closest('.g')){e.preventDefault();clearTimeout(t0);t0=setTimeout(()=>{t0=null;empezar(li,'m',ultY)},450)}});
+    e.preventDefault();clearTimeout(t0);t0=setTimeout(()=>{t0=null;empezar(li,'m',ultY)},450)});
   document.addEventListener('mousemove',e=>{if(t0&&Math.hypot(e.clientX-sx,e.clientY-sy)>10){clearTimeout(t0);t0=null}if(D&&arr&&arr.id==='m'){ultY=e.clientY;mover(ultY)}});
   document.addEventListener('mouseup',()=>{clearTimeout(t0);t0=null;if(D&&arr&&arr.id==='m')soltar()})})();
 function renderRutas(){const rs=Object.values(S.rutas).sort(byName);
