@@ -642,7 +642,7 @@ function renderPanel(){const ns=Object.values(PNEG).sort((a,b)=>(+a.activoHasta|
     return `<div class="cta"><span class="nm">${esc(n.nombre||'Negocio')}</span><span class="sub" style="display:block">${esc(n.owner||'')}</span>
 <div class="cg3"><div><span>Cuentas</span><b>${nc}</b></div><div><span>Mensualidad</span><b>$${m}</b></div></div>
 <p class="${!v?'st late':d<=5?'st late':'sub'}" style="margin:10px 0">${mio?'<b>Tu negocio</b> · ':''}${n.estado!=='activo'?'Suspendido':!v?'Vencido el '+fd(ds(new Date(+n.activoHasta))):(n.prueba?'Prueba gratis':'Activo')+' hasta el '+fd(ds(new Date(+n.activoHasta)))+' ('+d+' días)'}</p>
-<div class="row" style="margin:0"><button class="btn" data-act="pago" data-id="${esc(n.id)}">Registrar pago</button><button class="btn ghost" data-act="suspNeg" data-id="${esc(n.id)}">${n.estado==='activo'?'Suspender':'Activar'}</button></div></div>`}).join(''):'<p class="mute">Aún no hay negocios.</p>';
+<div class="row" style="margin:0"><button class="btn" data-act="pago" data-id="${esc(n.id)}">Registrar pago</button><button class="btn ghost" data-act="suspNeg" data-id="${esc(n.id)}">${n.estado==='activo'?'Suspender':'Activar'}</button><button class="btn ghost" style="color:#ef5350;border-color:#ef5350" data-act="delNeg" data-id="${esc(n.id)}">Eliminar</button></div></div>`}).join(''):'<p class="mute">Aún no hay negocios.</p>';
   $('#pRes').textContent=ns.length+(ns.length===1?' negocio':' negocios')+' · cobro mensual de los activos: $'+tot}
 function formPago(id){const n=PNEG[id];if(!n)return;const m=cuota(+PCNT[id]||1);
   sheet(`<h2>Registrar pago</h2><div class="mute">${esc(n.nombre||'')} · ${esc(n.owner||'')}</div><form class="frm" data-form="pago" data-id="${esc(id)}" novalidate>
@@ -916,6 +916,12 @@ const ACT={
   cajaMov:t=>formCaja(t),cajaHist:()=>cajaHist(),delCaja:(id,b)=>{if(armed(b,'¿Seguro?'))del('caja',id)},
   salir:()=>salirSesion(),importar:()=>formImportar(),
   usuarios:()=>{close();location.hash='trabajadores'},abrirPanel:()=>abrirPanel(),cerrarPanel:()=>{$('#panel').hidden=true},cambiarNeg:()=>{cerrarMnu();pararNeg();drawLock('elegir')},pago:id=>formPago(id),
+  delNeg:id=>{const n=PNEG[id];if(!n||!esSuper())return;sheet(`<h2>Eliminar negocio</h2><p><b>${esc(n.nombre||'Negocio')}</b> · ${esc(n.owner||'')}</p><p class="mute">Se borra el negocio con todo lo que tiene: cuentas, clientes, préstamos, abonos, caja y trabajadores. <b>No se puede deshacer.</b></p><div class="row"><button class="btn ghost" data-act="cerrarHoja">Cancelar</button><button class="btn warn" data-act="delNegSi" data-id="${esc(id)}">Sí, eliminar</button></div>`)},
+  cerrarHoja:()=>close(),delNegSi:async(id,b)=>{if(!esSuper()||!PNEG[id])return;b.disabled=true;b.textContent='Eliminando…';const {collection,getDocs,deleteDoc,doc}=FB.fs;const actual=id===NID;
+    try{for(const c of [...DATA,'cuentas','pagos','usuarios']){let docs=[];try{docs=(await getDocs(collection(FB.db,'negocios',id,c))).docs}catch(e){continue}
+        docs.sort((a,b)=>(a.id===yo)-(b.id===yo));for(let i=0;i<docs.length;i+=20)await Promise.all(docs.slice(i,i+20).map(d=>deleteDoc(d.ref).catch(()=>{})))}
+      await deleteDoc(doc(FB.db,'negocios',id));delete PNEG[id];renderPanel();close();toast('Negocio eliminado');if(actual)setTimeout(()=>location.reload(),900)}
+    catch(e){b.disabled=false;b.textContent='Sí, eliminar';toast('No se pudo eliminar: '+errTxt(e))}},
   suspNeg:async(id,b)=>{const n=PNEG[id];if(!n||!esSuper())return;const act=n.estado!=='activo';if(!act&&!armed(b,'Toca otra vez para suspender'))return;try{await FB.fs.updateDoc(FB.fs.doc(FB.db,'negocios',id),{estado:act?'activo':'suspendido'});toast(act?'Negocio activado':'Negocio suspendido')}catch(e){toast(errTxt(e))}},gAbrir:()=>{if(miRol()!=='admin')return;cerrarMnu();$('#gOv').hidden=false;if(matchMedia('(min-width:700px)').matches)$('form[data-form=guia] [name=q]').focus()},gCerrar:()=>{$('#gOv').hidden=true},gPreg:x=>preguntar(x),permRol:x=>{permRol=x;renderPermisos()},asignarTrab:id=>formAsignar(id),irTrab:()=>{close();location.hash='trabajadores'},nuevoTrab:()=>formUsuario(),cod:id=>formCod(id),nuevoCod:()=>formCod(),
   codDesdeVenta:()=>{const f=$('form[data-form=venta]');afterCod=f&&f.cli.value||'';formCod()},
   delCod:(id,b)=>{if(codDe(id).length)return toast('Garantiza préstamos: no se puede borrar.');if(armed(b,'Toca otra vez para borrar')){del('codeudores',id);close()}},
@@ -935,7 +941,7 @@ const ACT={
 };
 document.addEventListener('click',e=>{const w=e.target.closest('#abWa');if(w){const f=w.closest('form');if(mode==='cargando'){e.preventDefault();return toast('Espera, cargando tus datos…')}if(w.dataset.done){e.preventDefault();return}updAbWa();if(!SUB.abono(f,true))e.preventDefault();else w.dataset.done='1';return}
   const g=e.target.closest('[data-go]');if(g&&!g.closest('#ov')){const k=g.dataset.go;if((NOGO[miRol()]||[]).includes(k)||k==='cuadre'&&!perm('cuadre'))return toast('Tu perfil no permite entrar aquí.');location.hash=k;scrollTo(0,0);return}
-  const b=e.target.closest('[data-act]');if(!b)return;if(mode==='cargando'&&!['close','cerrarPanel','pago','suspNeg','abrirPanel'].includes(b.dataset.act))return toast('Espera, cargando tus datos…');
+  const b=e.target.closest('[data-act]');if(!b)return;if(mode==='cargando'&&!['close','cerrarPanel','pago','suspNeg','abrirPanel','delNeg','delNegSi','cerrarHoja'].includes(b.dataset.act))return toast('Espera, cargando tus datos…');
   if(!puede(b.dataset.act)||(b.dataset.act==='cajaMov'&&(miRol()==='cobra'&&['inversion','retiro'].includes(b.dataset.id)||b.dataset.id==='ingreso'&&!perm('ingresos')||b.dataset.id==='gasto'&&!perm('gastos'))))return toast('Tu perfil no permite hacer esto.');ACT[b.dataset.act]?.(b.dataset.id,b)});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
