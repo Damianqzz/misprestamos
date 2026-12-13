@@ -87,7 +87,8 @@ h2{font-size:24px;line-height:1.1;margin:0 52px 6px 0}
 .msg{white-space:pre-wrap;font:15px/1.5 Figtree,system-ui,sans-serif;background:var(--soft);border-radius:12px;padding:12px 14px;margin:0 0 14px}
 .av{flex:none;width:44px;height:44px;border-radius:50%;background:#26343a;color:#c9d3d7;display:grid;place-items:center;font-weight:700;font-size:15px;overflow:hidden}.av img{width:100%;height:100%;object-fit:cover}.av.big{width:72px;height:72px;font-size:24px}
 .hd{display:flex;align-items:center;gap:14px;margin-right:48px}.hd h2{margin:0}.fotoF{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.fotoF label.btn{display:inline-flex;font-size:15px;color:var(--brand2)}
-.clr{position:relative;display:block}.clr input{padding-right:52px;font-size:20px;font-weight:700}.cx{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
+.clr{position:relative;display:block}.clr input{padding-right:52px;font-size:20px;font-weight:700}.sheet:has(form[data-form=abono]) .x{right:auto;left:14px}.moH{display:flex;align-items:center;gap:8px;margin:52px 0 8px 0}.moH span{flex:1;font-weight:600}.moB{width:72px;height:48px;border:0;border-radius:16px;display:grid;place-items:center;cursor:pointer;color:#fff}.moB.baja{background:#e5484d}.moB.sube{background:#2fb36b}.moB:active{filter:brightness(.9)}.moB svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.moL{margin-top:0}.cuS button:active{background:var(--soft)}.cuS svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.cx{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer}
 .caja{background:#123a2c;color:#e9f7f0;border-radius:16px;padding:16px;margin-bottom:14px}.caja .btn{background:var(--brand2);color:var(--on)}.caja .btn.ghost{background:transparent;color:#d8f5e8;box-shadow:inset 0 0 0 1.5px #d8f5e8}
 .cg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cg span{display:block;font-size:13px;opacity:.88}.cg b{font:700 clamp(18px,4vw,24px)/1.1 Outfit,sans-serif;white-space:nowrap}.cg div:first-child b{font-size:clamp(26px,6vw,34px)}.cg b.neg{color:#ff8a80}
 @media(max-width:600px){.cg{grid-template-columns:1fr 1fr}.cg div:first-child{grid-column:1/-1}}
@@ -927,9 +928,8 @@ function prev(){if($('form[data-form=refi]'))return prevRefi();const f=$('form[d
   if(r.tipo==='prestamo')$('#prev').textContent=isNaN(r.cap)||r.cap<=0?'Escribe cuánto prestaste para ver las cuotas.':`Interés: ${money(r.int)} (${r.tasa.toLocaleString('es-EC')}% de ${money(r.cap)}). Total a cobrar ${money(r.tot)} en ${cu}`;
   else $('#prev').textContent=isNaN(r.tot)||r.tot<=0?'Escribe el valor total para ver las cuotas.':r.ent>=r.tot?'La entrada cubre todo: no quedan cuotas.':`Quedan ${money(r.tot-r.ent)}: ${cu}`}
 function formAbono(vid){const v=S.ventas[vid];if(!v)return;const c=calc(v),cl=S.clientes[v.clienteId]||{};const sug=Math.min(c.cuota,c.saldo);
-  sheet(`<h2>Abono de ${esc(cl.nombre||'')}</h2><div class="mute">${esc(nombreV(v))} · debe ${money(c.saldo)}${c.atraso>0?' · atrasado '+money(c.atraso):''}</div>
-<form class="frm" data-form="abono" data-id="${esc(vid)}"><label>Monto que pagó ($)<span class="clr"><input name="monto" inputmode="decimal" value="${Math.round(sug*100)/100}" required><button type="button" class="cx" data-act="vaciar" aria-label="Borrar monto">✕</button></span></label>
-${metSel()}<label>Fecha<input type="date" name="fecha" value="${today()}" required${perm('fechaAbono')?'':' readonly'}></label><label>Nota (opcional)<input name="nota" placeholder="N.º de comprobante, quién trajo el pago…"></label>
+  sheet(`<form class="frm" data-form="abono" data-id="${esc(vid)}"><div class="moH"><span>Monto que pagó ($)</span><button type="button" class="moB baja" data-act="cuotaMenos" data-id="${Math.round(c.cuota*100)/100}" aria-label="Una cuota menos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M8 12.5l4 4 4-4"/></svg></button><button type="button" class="moB sube" data-act="cuotaMas" data-id="${Math.round(c.cuota*100)/100}" aria-label="Una cuota más"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16.5v-9M8 11.5l4-4 4 4"/></svg></button></div><label class="moL"><span class="clr"><input name="monto" inputmode="decimal" value="${Math.round(sug*100)/100}" required aria-label="Monto que pagó"><button type="button" class="cx" data-act="vaciar" aria-label="Borrar monto">✕</button></span></label>
+${metSel(true)}<label>Fecha<input type="date" name="fecha" value="${today()}" required${perm('fechaAbono')?'':' readonly'}></label><label>Nota (opcional)<input name="nota" placeholder="N.º de comprobante, quién trajo el pago…"></label>
 <p class="err" id="err" hidden></p>${telWa(cl)?`<a class="btn wa big" id="abWa" href="#" target="_blank" rel="noopener">Registrar y enviar por WhatsApp</a><button class="btn ghost">Registrar sin enviar</button>`:`<button class="btn big">Registrar abono</button><p class="mute small">Guarda su celular para enviarle el saldo por WhatsApp.</p>`}</form>`);updAbWa()}
 const sn=n=>(Math.round((+n||0)*100)/100).toLocaleString('es-EC',{maximumFractionDigits:2});
 function updAbWa(){const a=$('#abWa'),f=$('form[data-form=abono]');if(!a||!f)return;const v=S.ventas[f.dataset.id];if(!v)return;const cl=S.clientes[v.clienteId]||{},m=num(f.monto.value)||0,sal=Math.max(0,calc(v).saldo-m);
@@ -1068,7 +1068,7 @@ const ACT={
   cliDesdeVenta:()=>{afterCli=true;formCli()},
   copiarMsg:async x=>{try{await navigator.clipboard.writeText(x);toast('Mensaje copiado')}catch(e){toast('Tu navegador no dejó copiar.')}},
   quitarFoto:()=>{fotoTmp='';const a=$('.fotoF .av');if(a)a.innerHTML='';toast('Se quitará al guardar')},
-  vaciar:(id,b)=>{const i=b.parentNode.querySelector('input');i.value='';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))},
+  cuotaMas:(id,b)=>pasoCuota(b,+id),cuotaMenos:(id,b)=>pasoCuota(b,-id),vaciar:(id,b)=>{const i=b.closest('.clr').querySelector('input');i.value='';i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))},
   cajaMov:t=>formCaja(t),cajaHist:()=>cajaHist(),delCaja:(id,b)=>{if(armed(b,'¿Seguro?'))del('caja',id)},
   salir:()=>salirSesion(),importar:()=>formImportar(),
   usuarios:()=>{close();ir('trabajadores')},abrirPanel:()=>abrirPanel(),cerrarPanel:()=>{$('#panel').hidden=true},cambiarNeg:()=>{cerrarMnu();pararNeg();drawLock('elegir')},pago:id=>formPago(id),
@@ -1139,6 +1139,8 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cf){CONF[t.
   if(t.dataset.cfi){let v=t.value.trim();if(t.dataset.cfi==='mon'&&!v)v='$';CONF[t.dataset.cfi]=v;guardarConf();render();showTab&&0;toast('Guardado');return}
   if(t.hasAttribute&&t.hasAttribute('data-pinsw')){t.checked=!!CONF.pin;pedirPin(CONF.pin?'quitar':'nuevo')}});
 aplicarConf();if(CONF.pin)setTimeout(()=>pedirPin('abrir'),0);
+function pasoCuota(b,d){const i=b.closest('form').querySelector('input[name=monto]');if(!i||!d)return;const c=Math.abs(d);let v=num(i.value);if(isNaN(v))v=0;
+  let n=d>0?Math.floor(v/c+1e-6)+1:Math.ceil(v/c-1e-6)-1;if(n<1)n=1;i.value=String(Math.round(n*c*100)/100);i.dispatchEvent(new Event('input',{bubbles:true}))}
 let rnV=null;function pedirRenov(vid){rnV=vid;$('#renov').hidden=false}
 function renovar(vid){const v=S.ventas[vid];if(!v)return;formVenta(v.clienteId);const f=$('form[data-form=venta]');if(!f)return;
   const set=(n,val)=>{if(f[n]!==undefined&&val!==undefined&&val!==null&&val!==''){f[n].value=val}};
