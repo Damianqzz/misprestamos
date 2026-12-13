@@ -451,6 +451,7 @@ function render(){
   if(tab==='cobros')$('#cTit').textContent=cbModo==='sal'?'Saldados':'Cobrar hoy';
   if(cbModo==='sal'){const sal=vs.filter(x=>x.c.pagada&&!x.c.refi).map(x=>({...x,ua:ultAb(x.v)})).filter(x=>{if(!qc)return true;const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').toLowerCase().includes(qc)||String(cl.tel||'').includes(qc)||String(cl.ced||'').includes(qc)}).sort((a,b)=>String(b.ua).localeCompare(String(a.ua)));
     $('#lCobros').innerHTML=sal.length?sal.map(({v,c,ua})=>{const cl=S.clientes[v.clienteId]||{nombre:'Cliente borrado'};return `<li class="item"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${av(cl)}</button><button class="main" data-act="cli" data-id="${esc(v.clienteId)}"><span class="nm">${esc(cl.nombre)}</span><span class="sub">${esc([cl.tel,'Crédito del '+fd(v.fecha),ua?'Último abono '+fd(ua):''].filter(Boolean).join(' · '))}</span></button><div class="side"><span class="amt">${money(v.total||0)}</span><span class="mute small">saldado</span></div></li>`}).join(''):qc?'<li class="empty">Ningún cliente con «'+esc(qc)+'».</li>':emptyMsg('Aún no hay créditos saldados','Aquí aparecen los créditos que ya terminaron de pagar.');return}
+  requestAnimationFrame(()=>{if(tab==='cobros'&&mode!=='cargando'&&$('#ov').hidden&&cobY>0&&Math.abs(scrollY-cobY)>40)scrollTo(0,cobY)});
   $('#lCobros').innerHTML=mode==='cargando'?'<li class="empty">Cargando…</li>':qc&&!actQ.length?'<li class="empty">Ningún cliente con «'+esc(qc)+'».</li>':actQ.length?actQ.map(x=>rowVenta(x.v,x.c)).join(''):vs.length?emptyMsg('Nadie te debe nada','Todos los préstamos están pagados.'):emptyMsg('Aún no hay préstamos','Agrega tu primer cliente y su préstamo, como harías en una tarjeta de papel.','nuevaVenta','+ Nuevo préstamo');
   const q=$('#q').value.trim().toLowerCase();
   const cs=Object.values(S.clientes).filter(c=>rutaOk(c.ruta)).filter(c=>!q||String(c.nombre).toLowerCase().includes(q)||String(c.tel||'').includes(q)||String(c.ced||'').includes(q)).sort(byName);
@@ -464,7 +465,7 @@ function render(){
 const ordDe=c=>{const o=+((c||{}).orden);return isFinite(o)&&(c||{}).orden!==undefined&&(c||{}).orden!==null&&(c||{}).orden!==''?o:null};
 const cmpOrd=(a,b)=>{const x=ordDe(a),y=ordDe(b);return x!==null&&y!==null?x-y:x!==null?-1:y!==null?1:0};
 function cliOrden(){return Object.values(S.clientes).filter(c=>rutaOk(c.ruta)&&!c.inactivo).sort((a,b)=>cmpOrd(a,b)||byName(a,b))}
-let ordSucio=false,cbModo='hoy';let arr=null,mapaL=null,mapaG=null,leafP=null;
+let ordSucio=false,cbModo='hoy',cobY=0;addEventListener('scroll',()=>{if(tab==='cobros'&&$('#ov').hidden&&!document.hidden)cobY=scrollY},{passive:true});let arr=null,mapaL=null,mapaG=null,leafP=null;
 function renderOrden(){if(arr||ordSucio)return;const cs=cliOrden();
   $('#lOrden').innerHTML=cs.length?cs.map((c,i)=>`<li data-cid="${esc(c.id)}"><span class="n">${i+1}</span><span class="t"><b>${esc(c.nombre)}</b><span>${esc([c.dir,c.gps?'📍':''].filter(Boolean).join(' · ')||'Sin dirección')}</span></span><span class="g" aria-label="Arrastrar"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span></li>`).join(''):'<li class="mute">Aún no hay clientes.</li>';
   if(tab==='rutas')pintarMapa(cs)}
@@ -813,7 +814,7 @@ function showTab(){tab=TABS.includes(location.hash.slice(1))?location.hash.slice
 
 /* --- hoja --- */
 function sheet(h,fn=null){live=fn;$('#sc').innerHTML=h;$('#ov').hidden=false;const f=$('#sc input:not([type=hidden]),#sc select');if(f&&!fn&&matchMedia('(min-width:700px)').matches)f.focus()}
-function close(){$('#ov').hidden=true;live=null;afterCli=false}
+function close(){$('#ov').hidden=true;live=null;afterCli=false;if(tab==='cobros'&&cobY>0){const y=cobY;requestAnimationFrame(()=>{if(Math.abs(scrollY-y)>40)scrollTo(0,y)})}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 
 function conPais(t){t=String(t||'').replace(/\D/g,'');if(t.length<7)return'';const k=CONF.pais||'593';if(t.startsWith('00'))return t.slice(2);if(t.startsWith('0'))return k+t.slice(1);if(t.startsWith(k)&&t.length>k.length+7)return t;if(t.length<=10)return k+t;return t}
@@ -1056,7 +1057,7 @@ const ACT={
   codDesdeVenta:()=>{const f=$('form[data-form=venta]');afterCod=f&&f.cli.value||'';formCod()},
   delCod:(id,b)=>{if(codDe(id).length)return toast('Garantiza préstamos: no se puede borrar.');if(armed(b,'Toca otra vez para borrar')){del('codeudores',id);close()}},
   inicio:()=>{close();$('#gOv').hidden=true;cta='';ruta='';rebuild();ir('menu');showTab();render()},volver:()=>{if(tab==='menu'||(tab==='trabajadores'&&!cta))ACT.inicio();else{ir('menu');scrollTo(0,0)}},abrirCuenta:id=>abrirCuenta(id),
-  nuevaCuenta:()=>formCuenta(),editCuenta:id=>formCuenta(id||cta),perfil:id=>perfilCli(id),cbModo:id=>{cbModo=id==='sal'?'sal':'hoy';document.body.classList.toggle('cbSal',cbModo==='sal');scrollTo(0,0);render()},elegirWa:()=>{close&&0;waPend=null;$('#waSel').hidden=false},guardarRuta:()=>guardarRuta(),descartarRuta:()=>descartarRuta(),gpsCli:(id,b)=>gpsCli(id,b),cbBuscar:()=>{const i=$('#qCob');i.hidden=!i.hidden;if(i.hidden){i.value='';render()}else i.focus()},
+  nuevaCuenta:()=>formCuenta(),editCuenta:id=>formCuenta(id||cta),perfil:id=>perfilCli(id),cbModo:id=>{cbModo=id==='sal'?'sal':'hoy';cobY=0;document.body.classList.toggle('cbSal',cbModo==='sal');scrollTo(0,0);render()},elegirWa:()=>{close&&0;waPend=null;$('#waSel').hidden=false},guardarRuta:()=>guardarRuta(),descartarRuta:()=>descartarRuta(),gpsCli:(id,b)=>gpsCli(id,b),cbBuscar:()=>{const i=$('#qCob');i.hidden=!i.hidden;if(i.hidden){i.value='';render()}else i.focus()},
   ayudaCol:()=>sheet(`<h2>Ayuda</h2><div class="leg"><div><span class="est ok">✓</span><span>Al día, sin cuota para hoy</span></div><div><span class="est hoy">$</span><span>Al día, le toca pagar hoy</span></div><div><span class="est late">3</span><span>En mora: el número son las cuotas atrasadas</span></div><div><span class="est venc">9</span><span>Vencido (ya pasó la última cuota): el número son las cuotas atrasadas</span></div></div><button class="btn big" data-act="cerrarHoja">Aceptar</button>`),
   gestion:()=>{const t=today(),ab=Object.values(S.abonos).filter(a=>!a.anulado&&a.fecha===t&&(a.tipo||'abono')==='abono'&&enRuta(cliA(a))).sort((a,b)=>(+b.creado||0)-(+a.creado||0));const tot=ab.reduce((x,a)=>x+(+a.monto||0),0);
     const hr=a=>a.creado?new Date(+a.creado).toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'}):'';const quien=a=>a.porNombre||((S.usuarios[a.por]||{}).nombre)||'';
@@ -1160,7 +1161,7 @@ document.addEventListener('change',e=>{const i=e.target.closest('[data-perm]');i
   const fin=()=>{if(!on||!go){on=false;return}on=false;const lejos=dx>Math.min(60,innerWidth*.15)||(dx>28&&dx/Math.max(1,Date.now()-t0)>.35);
     els.forEach(el=>el.style.transition='transform .18s ease-out,opacity .18s ease-out');
     if(lejos){mover(innerWidth*.6);setTimeout(()=>{els.forEach(el=>el.style.transition='none');mover(0);
-      if(!$('#gOv').hidden)$('#gOv').hidden=true;else if(!$('#ov').hidden)close();else ACT.volver();scrollTo(0,0);requestAnimationFrame(()=>els.forEach(el=>el.style.transition=''))},170)}
+      if(!$('#gOv').hidden)$('#gOv').hidden=true;else if(!$('#ov').hidden)close();else{ACT.volver();scrollTo(0,0)}requestAnimationFrame(()=>els.forEach(el=>el.style.transition=''))},170)}
     else{mover(0);setTimeout(()=>els.forEach(el=>el.style.transition=''),200)}};
   document.addEventListener('touchend',fin,{passive:true});document.addEventListener('touchcancel',fin,{passive:true})}
 $('#q').addEventListener('input',render);$('#qCob').addEventListener('input',render);$('#qc').addEventListener('input',renderCod);$('#rSel').addEventListener('change',e=>setRuta(e.target.value));$('#vp').addEventListener('change',render);
