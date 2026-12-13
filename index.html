@@ -1087,9 +1087,10 @@ document.addEventListener('click',e=>{const w=e.target.closest('#abWa');if(w){co
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)close()});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;SUB[f.dataset.form]?.(f)});
+function ajIni(f){if(!f.inicio||!f.inicio.value||(f.frec&&f.frec.value!=='diario'))return;const sab=!f.sab||f.sab.checked,dom=!f.dom||f.dom.checked;if(sab&&dom)return;let d=new Date(f.inicio.value+'T12:00:00');for(let i=0;i<7;i++){const w=d.getDay();if((w===0&&!dom)||(w===6&&!sab))d.setDate(d.getDate()+1);else break}f.inicio.value=d.toISOString().slice(0,10)}
 document.addEventListener('input',e=>{const f=e.target.form;if(f&&f.dataset.form==='cuadre')return updCuadre();if(f&&f.dataset.form==='abono'){const er=$('#err');if(er)er.hidden=true;return updAbWa()}if(!f||!['venta','refi'].includes(f.dataset.form))return;
   if(e.target.name==='inicio')f.inicio.dataset.touched='1';
-  if((e.target.name==='fecha'||e.target.name==='frec')&&!f.inicio.dataset.touched&&f.fecha.value)f.inicio.value=addI(f.fecha.value,f.frec.value,1);
+  if(['fecha','frec','sab','dom'].includes(e.target.name)&&!f.inicio.dataset.touched&&f.fecha.value){f.inicio.value=addI(f.fecha.value,f.frec.value,1);ajIni(f)}
   const er=$('#err');if(er)er.hidden=true;prev()});
 document.addEventListener('change',e=>{if(['venta','refi'].includes(e.target.form?.dataset.form))prev()});
 document.addEventListener('change',async e=>{const i=e.target;if(i.name!=='foto'||!i.files||!i.files[0])return;
