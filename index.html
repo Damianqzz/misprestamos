@@ -106,7 +106,7 @@ body[data-tab=cobros] .top .tt{order:2;flex:1 1 0;min-width:0;flex-wrap:nowrap;a
 body[data-tab=cobros] .top .cbt{gap:0;margin-right:0}body[data-tab=cobros] .top .cbt button{width:38px}body[data-tab=cobros] .top .dots3{width:34px}body[data-tab=cobros] .top .tt h1{margin:0;font-size:21px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 body[data-tab=cobros] .top .dots3{order:4;flex:none}
 body[data-tab=cobros] .top{padding-bottom:10px}
-body[data-tab=cobros] .top .in{column-gap:0}body[data-tab=cobros] #volver{background:#1f2a30!important;height:52px!important;width:50px!important;border-radius:26px 0 0 26px;padding-left:8px!important}body[data-tab=cobros] .top .tt{background:#1f2a30;height:52px;border-radius:0 26px 26px 0;padding-right:6px}body[data-tab=cobros] .top .dots3{display:none!important}
+body[data-tab=cobros] .top .in{column-gap:0}body[data-tab=cobros] #volver{background:#1f2a30!important;height:52px!important;width:50px!important;border-radius:26px 0 0 26px;padding-left:8px!important}body[data-tab=cobros] .top .tt{cursor:text;background:#1f2a30;height:52px;border-radius:0 26px 26px 0;padding-right:6px}body[data-tab=cobros] .top .dots3{display:none!important}
 body[data-tab=cobros] .top{padding-top:12px;padding-bottom:10px;border-bottom:0}
 body[data-tab=cobros] #volver{margin-left:0}
 body[data-tab=cobros] .top .tt h1{font-size:19px;font-weight:600}
@@ -1144,6 +1144,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cf){CONF[t.
 aplicarConf();if(CONF.pin)setTimeout(()=>pedirPin('abrir'),0);
 function pasoCuota(b,d){const i=b.closest('form').querySelector('input[name=monto]');if(!i||!d)return;const c=Math.abs(d);let v=num(i.value);if(isNaN(v))v=0;
   let n=d>0?Math.floor(v/c+1e-6)+1:Math.ceil(v/c-1e-6)-1;if(n<1)n=1;i.value=String(Math.round(n*c*100)/100);i.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('click',e=>{if(tab!=='cobros'||document.body.classList.contains('cbQ'))return;const t=e.target.closest('.top .tt');if(!t||e.target.closest('button'))return;ACT.cbBuscar()});
 let rnV=null;function pedirRenov(vid){rnV=vid;$('#renov').hidden=false}
 function renovar(vid){const v=S.ventas[vid];if(!v)return;formVenta(v.clienteId);const f=$('form[data-form=venta]');if(!f)return;
   const set=(n,val)=>{if(f[n]!==undefined&&val!==undefined&&val!==null&&val!==''){f[n].value=val}};
