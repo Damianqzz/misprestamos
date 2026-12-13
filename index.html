@@ -669,7 +669,13 @@ const mailOk=m=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
 const usuarios=()=>Object.values(S.usuarios).filter(u=>u&&u.email);
 const porCorreo=m=>S.usuarios[m]||null;
 let lkMode='';
-function entrar(){unlocked=true;lkMode='';$('#lock').hidden=true;cta='';ruta='';rebuild();if(location.hash&&location.hash!=='#menu')history.replaceState(null,'','#menu');showTab();render()}
+function guardarPos(){if(!unlocked)return;try{sessionStorage.setItem('mp-pos',JSON.stringify({nid:typeof NID!=='undefined'?NID:'',cta,tab,cb:cbModo,y:Math.round(scrollY)}))}catch(e){}}
+addEventListener('pagehide',guardarPos);document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarPos()});
+function entrar(){unlocked=true;lkMode='';$('#lock').hidden=true;cta='';ruta='';rebuild();if(location.hash&&location.hash!=='#menu')history.replaceState(null,'','#menu');showTab();render();
+  let pos=null;try{pos=JSON.parse(sessionStorage.getItem('mp-pos')||'null')}catch(e){}
+  if(pos&&pos.cta&&(pos.nid===(typeof NID!=='undefined'?NID:''))&&misCuentas().some(c=>c.id===pos.cta)){abrirCuenta(pos.cta);if(pos.cb==='sal'){cbModo='sal';document.body.classList.add('cbSal')}
+    if(pos.tab&&pos.tab!=='menu'&&TABS.includes(pos.tab)&&!((NOGO[(yoU()||{}).rol]||[]).includes(pos.tab)))ir(pos.tab);render();
+    if(pos.y>0){if(pos.tab==='cobros')cobY=pos.y;setTimeout(()=>scrollTo(0,pos.y),60)}}}
 function checkLock(){document.body.dataset.rol=unlocked?miRol():'';document.body.classList.toggle('super',esSuper());document.body.classList.toggle('multi',MEMB.length>1);
   if(unlocked){const u=yoU();if(!u)return;if(u.rol==='cobra'&&u.ruta&&S.rutas[u.ruta]&&ruta!==u.ruta){ruta=u.ruta;setTimeout(render,0)}
     $('#quien').textContent='Sesión de '+u.nombre+' · '+ROL[u.rol];renderHome()}}
