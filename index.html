@@ -97,6 +97,7 @@ h2{font-size:24px;line-height:1.1;margin:0 52px 6px 0}
 .cbBar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;justify-content:space-around;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}.cbBar button{flex:1;max-width:200px;display:grid;justify-items:center;gap:6px;background:none;border:0;color:#e9edef;font-family:Roboto,'Segoe UI',system-ui,-apple-system,sans-serif;font-size:14px;font-weight:500;line-height:1.1;letter-spacing:.1px;cursor:pointer;padding:0}.cbBar svg{width:64px;height:32px;padding:4px 20px;box-sizing:border-box;border-radius:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:background .15s}.cbBar button.on svg{background:#103629;color:#21c063}body:not([data-tab=cobros]) .cbBar{display:none}body[data-tab=cobros] #v-cobros{padding-bottom:90px}body[data-tab=cobros] .fab{bottom:calc(90px + env(safe-area-inset-bottom))}body[data-tab=cobros].cbSal .fab{display:none}
 body.noSem .est{display:none!important}body.noSem .avr{--rc:transparent!important}
 html,body{overscroll-behavior:none}
+.visW{display:grid;gap:8px;grid-column:1/-1}.visW .dias{display:flex;gap:6px;flex-wrap:wrap}.visW:has([name=visOn]:not(:checked)) :is(.dias,.visAy){display:none}.dia{position:relative}.dia input{position:absolute;opacity:0;pointer-events:none}.dia span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);font-weight:700;cursor:pointer}.dia input:checked+span{background:var(--brand);border-color:var(--brand);color:var(--on)}
 body[data-tab=cobros] .top .in{display:flex;align-items:center;flex-wrap:wrap;column-gap:2px}
 body[data-tab=cobros] .top .in>*{order:9;flex-basis:100%}
 body[data-tab=cobros] .top .in>.row{display:contents}
@@ -328,6 +329,11 @@ const addI=(s,f,i)=>{const d=pd(s);if(f==='diario')d.setDate(d.getDate()+i);else
 function fechas(ini,f,n,sab=true,dom=true){const out=[];if(f!=='diario'){for(let i=0;i<n;i++)out.push(addI(ini,f,i));return out}
   const ok=d=>!((d.getDay()===6&&!sab)||(d.getDay()===0&&!dom));const d=pd(ini);let g=0;while(out.length<n&&g++<5000){if(ok(d))out.push(ds(d));d.setDate(d.getDate()+1)}return out}
 const fechasV=v=>fechas(v.inicio,v.frec,Math.max(1,+v.cuotas||1),v.sab!==false,v.dom!==false);
+const visDe=v=>v&&v.frec==='diario'&&Array.isArray(v.vis)&&v.vis.length?v.vis:null;
+const DSEM=[[1,'L'],[2,'M'],[3,'M'],[4,'J'],[5,'V'],[6,'S'],[0,'D']],DNOM=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const visTxt=vis=>vis.slice().sort((a,b)=>(a||7)-(b||7)).map(d=>DNOM[d]).join(' y ').replace(/ y (?=.* y )/g,', ');
+function visHtml(vis){vis=vis||[];return `<div class="visW"><label class="chk"><input type="checkbox" name="visOn"${vis.length?' checked':''}> Visita solo ciertos días</label><div class="dias">${DSEM.map(([d,l])=>`<label class="dia"><input type="checkbox" name="vis" value="${d}"${vis.includes(d)?' checked':''}><span>${l}</span></label>`).join('')}</div><span class="mute small visAy">Ese día cobra lo juntado desde la visita anterior.</span></div>`}
+const visLee=f=>f.visOn&&f.visOn.checked&&f.frec&&f.frec.value==='diario'?[...f.querySelectorAll('[name=vis]:checked')].map(x=>+x.value):[];
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const num=v=>{const n=parseFloat(String(v??'').replace(/\s/g,'').replace(',','.'));return isFinite(n)?n:NaN};
 const byName=(a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es');
@@ -351,13 +357,16 @@ function calc(v){
   const ab=abonosDe(v.id),ent=+v.entrada||0,tot=+v.total||0;
   let mult=0,pag=ent,refi=false;for(const a of ab){if(a.anulado)continue;const m=+a.monto||0;if(a.tipo==='multa')mult+=m;else pag+=m;if(a.tipo==='refi')refi=true}
   const n=Math.max(1,+v.cuotas||1),c=(tot-ent)/n,t=today();
-  const F=fechasV(v);let venc=0;for(const x of F)if(x<=t)venc++;
+  const F=fechasV(v),vis=visDe(v);let tc=t;
+  if(vis){const d=pd(t);let g=0;do{d.setDate(d.getDate()-1)}while(!vis.includes(d.getDay())&&g++<8);tc=ds(d)}
+  let venc=0;for(const x of F)if(x<=tc)venc++;
   const saldo=Math.max(0,tot+mult-pag),pagada=saldo<0.005;
   let atraso=pagada?0:Math.max(0,ent+mult+c*venc-pag);if(atraso<0.005)atraso=0;
   let prox=null,proxMonto=0;
   if(!pagada)for(let i=0;i<n;i++){const h=ent+mult+c*(i+1);if(h>pag+0.005){prox=F[i];proxMonto=Math.min(h-pag,saldo);break}}
+  if(vis&&prox){const d=pd(prox<t?t:prox);let g=0;while(!vis.includes(d.getDay())&&g++<8)d.setDate(d.getDate()+1);let pv=ds(d);if(prox<t&&!vis.includes(pd(t).getDay()))pv=tc>prox?tc:prox;let k=0;for(const x of F)if(x<=pv)k++;prox=pv<t?t:pv;proxMonto=Math.min(Math.max(0,ent+mult+c*k-pag),saldo);if(!vis.includes(pd(t).getDay())&&prox===t)prox=ds(d)}
   const cub=c>0?Math.floor((pag-ent-mult+0.005)/c):n;const atrN=atraso>0?Math.max(1,venc-Math.max(0,cub)):0;const vencido=!pagada&&F[n-1]<t;
-  return{ab,pag,mult,refi,saldo,atraso,atrN,vencido,prox,proxMonto,cuota:c,n,pagada};
+  return{ab,pag,mult,refi,saldo,atraso,atrN,vencido,prox,proxMonto,cuota:c,n,pagada,vis};
 }
 const MOV={abono:'Abono',multa:'Multa',descuento:'Descuento',refi:'Pasó a refinanciación'};
 function nombreV(v){return v.refiDe?'Refinanciación de '+money(v.capital):v.tipo==='prestamo'?'Préstamo de '+money(v.capital):(v.desc||'Venta')}
@@ -469,7 +478,7 @@ function render(){
   const ms=Object.values(S.metodos).sort(byName),porM={};
   for(const a of Object.values(S.abonos))if(String(a.fecha).slice(0,7)===mes&&(a.tipo||'abono')==='abono'&&!a.anulado&&a.metodo&&enRuta(cliA(a)))porM[a.metodo]=(porM[a.metodo]||0)+(+a.monto||0);
   $('#lMet').innerHTML=ms.length?ms.map(m=>`<button class="chip" data-act="met" data-id="${esc(m.id)}"><b>${esc(m.nombre)}</b><span>${money(porM[m.id]||0)} este mes</span></button>`).join(''):'<p class="mute small" style="margin:0">Agrega cómo te pagan: efectivo, transferencia a tu banco, etc. Al registrar un abono eliges una.</p>';
-  const qc=(cbModo==='hoy'?$('#qCob').value:qMem.hoy).trim().toLowerCase(),qs=(cbModo==='sal'?$('#qCob').value:qMem.sal).trim().toLowerCase(),tH=today(),abH=v=>Object.values(S.abonos).some(a=>a.ventaId===v.id&&!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===tH),actF=act.filter(x=>!(CONF.ocAb&&abH(x.v))&&!(CONF.ocAdel&&!x.c.atraso&&x.c.prox&&x.c.prox>tH)),actQ=qc?actF.filter(x=>{const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').toLowerCase().includes(qc)||String(cl.tel||'').includes(qc)||String(cl.ced||'').includes(qc)}):actF;
+  const qc=(cbModo==='hoy'?$('#qCob').value:qMem.hoy).trim().toLowerCase(),qs=(cbModo==='sal'?$('#qCob').value:qMem.sal).trim().toLowerCase(),tH=today(),abH=v=>Object.values(S.abonos).some(a=>a.ventaId===v.id&&!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===tH),actF=act.filter(x=>!(x.c.vis&&!x.c.vis.includes(pd(tH).getDay())&&!x.c.atraso)).filter(x=>!(CONF.ocAb&&abH(x.v))&&!(CONF.ocAdel&&!x.c.atraso&&x.c.prox&&x.c.prox>tH)),actQ=qc?actF.filter(x=>{const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').toLowerCase().includes(qc)||String(cl.tel||'').includes(qc)||String(cl.ced||'').includes(qc)}):actF;
   const ultAb=v=>Object.values(S.abonos).filter(a=>a.ventaId===v.id&&!a.anulado&&(a.tipo||'abono')==='abono').reduce((m,a)=>a.fecha>m?a.fecha:m,'');
   $('#cbHoy').classList.toggle('on',cbModo==='hoy');$('#cbSal').classList.toggle('on',cbModo==='sal');
   if(tab==='cobros')$('#cTit').textContent=cbModo==='sal'?'Saldados':'Cobrar hoy';
@@ -882,9 +891,9 @@ function verCli(id){const cl=S.clientes[id];if(!cl)return close();
     for(const a of c.ab){const ti=MOV[a.tipo]?a.tipo:'abono',m=+a.monto||0,an=!!a.anulado;if(!an)run+=ti==='multa'?m:-m;rows.push(`<tr${an?' class="anul"':''}><td class="d">${fd(a.fecha)}</td><td>${MOV[ti]}${a.metodoNombre?' · '+esc((S.metodos[a.metodo]||{}).nombre||a.metodoNombre):''}${a.nota?' · '+esc(a.nota):''}${an&&a.motivo?' · Motivo: '+esc(a.motivo):''}</td><td class="n">${ti==='multa'?'+':ti==='abono'?'':'−'}${money(m)}</td><td class="n">${money(Math.max(0,run))}</td><td>${an?`<span class="tag">Anulado</span>`:ti==='refi'?'':`<button class="anb" data-act="anular" data-id="${esc(a.id)}">Anular</button>`}</td></tr>`)}
     const st=c.pagada?`<p class="st ok">${c.refi?'Refinanciado: el saldo pasó a un nuevo préstamo':'Pagado completo'}</p>`:c.atraso>0?`<p class="st late">Atrasado ${money(c.atraso)}</p>`:`<p class="st">Próxima cuota: ${fd(c.prox)} · ${money(c.proxMonto)}</p>`;
     return `<div class="card"><div class="vh"><b>${esc(nombreV(v))}</b><span class="amt">${money(c.saldo)}</span></div>
-${v.codeudor&&S.codeudores[v.codeudor]?`<div class="small">Codeudor: ${esc(S.codeudores[v.codeudor].nombre)}${S.codeudores[v.codeudor].tel?' · '+esc(S.codeudores[v.codeudor].tel):''}</div>`:''}${v.obs?`<div class="small">${esc(v.obs)}</div>`:''}<div class="mute small">${c.n} ${c.n===1?'cuota':'cuotas '+FREC[v.frec]} de ${money(c.cuota)} desde el ${fd(v.inicio)}${v.frec==='diario'&&(v.sab===false||v.dom===false)?' · sin '+[v.sab===false?'sábados':'',v.dom===false?'domingos':''].filter(Boolean).join(' ni '):''}</div>${st}
+${v.codeudor&&S.codeudores[v.codeudor]?`<div class="small">Codeudor: ${esc(S.codeudores[v.codeudor].nombre)}${S.codeudores[v.codeudor].tel?' · '+esc(S.codeudores[v.codeudor].tel):''}</div>`:''}${v.obs?`<div class="small">${esc(v.obs)}</div>`:''}<div class="mute small">${c.n} ${c.n===1?'cuota':'cuotas '+FREC[v.frec]} de ${money(c.cuota)} desde el ${fd(v.inicio)}${v.frec==='diario'&&(v.sab===false||v.dom===false)?' · sin '+[v.sab===false?'sábados':'',v.dom===false?'domingos':''].filter(Boolean).join(' ni '):''}${visDe(v)?' · visita los '+visTxt(v.vis):''}</div>${st}
 <table><thead><tr><th>Fecha</th><th>Detalle</th><th class="n">Valor</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>
-<div class="row">${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Registrar abono</button><button class="btn ghost" data-act="multa" data-id="${esc(v.id)}">Multa</button><button class="btn ghost" data-act="descuento" data-id="${esc(v.id)}">Descuento</button><button class="btn ghost" data-act="refi" data-id="${esc(v.id)}">Refinanciar</button>`}<button class="btn ghost" data-act="delVenta" data-id="${esc(v.id)}">Borrar ${pr?'préstamo':'venta'}</button></div></div>`}).join('');
+<div class="row">${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Registrar abono</button><button class="btn ghost" data-act="multa" data-id="${esc(v.id)}">Multa</button><button class="btn ghost" data-act="descuento" data-id="${esc(v.id)}">Descuento</button><button class="btn ghost" data-act="refi" data-id="${esc(v.id)}">Refinanciar</button>${v.frec==='diario'&&miRol()==='admin'?`<button class="btn ghost" data-act="visDias" data-id="${esc(v.id)}">Días de visita</button>`:''}`}<button class="btn ghost" data-act="delVenta" data-id="${esc(v.id)}">Borrar ${pr?'préstamo':'venta'}</button></div></div>`}).join('');
   const wa=waC?waLink(cl,waC):'';
   sheet(`<div class="hd">${avE(cl,estCli(id),1)}<h2>${esc(cl.nombre)}</h2></div><div class="mute">${esc([cl.ced?'C.I. '+cl.ced:'',cl.tel,cl.tel2,cl.dir,cl.dir2?'Negocio: '+cl.dir2:'',cl.ruta&&nomRuta(cl.ruta)?'Ruta '+nomRuta(cl.ruta):''].filter(Boolean).join(' · ')||'Sin teléfono ni dirección')}${cl.inactivo?' · <b class="tag">Inactivo</b>':''}</div>${cl.nota?`<p>${esc(cl.nota)}</p>`:''}
 <p class="total">Debe en total <b>${money(tot)}</b></p>
@@ -915,7 +924,7 @@ function formVenta(cid){const cs=Object.values(S.clientes).filter(c=>c.id===cid|
 <input type="hidden" name="tipo" value="prestamo">
 <div class="grp" data-g="prestamo"><div class="two"><label>Dinero prestado ($)<input name="capital" inputmode="decimal" placeholder="100"></label><label>Interés total (%)<input name="tasa" inputmode="decimal" value="20"></label></div></div>
 <div class="two"><label>Número de cuotas<input name="cuotas" type="number" inputmode="numeric" min="1" max="365" value="24"></label><label>Paga cada<select name="frec"><option value="diario" selected>Día</option><option value="cada2">2 días</option><option value="semanal">Semana</option><option value="quincenal">15 días</option><option value="mensual">Mes</option></select></label></div>
-<div class="grp chks" data-g2="diario"><label class="chk"><input type="checkbox" name="sab" checked> Cobra los sábados</label><label class="chk"><input type="checkbox" name="dom" checked> Cobra los domingos</label></div>
+<div class="grp chks" data-g2="diario"><label class="chk"><input type="checkbox" name="sab" checked> Cobra los sábados</label><label class="chk"><input type="checkbox" name="dom" checked> Cobra los domingos</label>${visHtml()}</div>
 <div class="two"><label>Fecha de entrega<input type="date" name="fecha" value="${t}"${perm('fechaPrestamo')?'':' readonly'}></label><label>Primera cuota<input type="date" name="inicio" value="${addI(t,'diario',1)}"${perm('fechaPrestamo')?'':' readonly'}></label></div>
 ${Object.keys(S.codeudores).length?`<label>Codeudor (opcional)<select name="cod"><option value="">Sin codeudor</option>${Object.values(S.codeudores).sort(byName).map(c=>`<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('')}</select></label>`:''}
 <button type="button" class="lnk" data-act="codDesdeVenta">+ Registrar un codeudor</button>
@@ -932,7 +941,9 @@ function prev(){if($('form[data-form=refi]'))return prevRefi();const f=$('form[d
   f.querySelector('[data-g2]').hidden=r.fr!=='diario';
   if(r.tipo==='prestamo')$('#prev').textContent=isNaN(r.cap)||r.cap<=0?'Escribe cuánto prestaste para ver las cuotas.':`Interés: ${money(r.int)} (${r.tasa.toLocaleString('es-EC')}% de ${money(r.cap)}). Total a cobrar ${money(r.tot)} en ${cu}`;
   else $('#prev').textContent=isNaN(r.tot)||r.tot<=0?'Escribe el valor total para ver las cuotas.':r.ent>=r.tot?'La entrada cubre todo: no quedan cuotas.':`Quedan ${money(r.tot-r.ent)}: ${cu}`}
-function formAbono(vid){const v=S.ventas[vid];if(!v)return;const c=calc(v),cl=S.clientes[v.clienteId]||{};const sug=Math.min(c.cuota,c.saldo);
+function formVis(vid){const v=S.ventas[vid];if(!v)return;const cl=S.clientes[v.clienteId]||{};
+  sheet(`<h2>Días de visita</h2><div class="mute">${esc(cl.nombre||'')} · ${esc(nombreV(v))}</div><form class="frm" data-form="visDias" data-id="${esc(vid)}" novalidate><input type="hidden" name="frec" value="diario">${visHtml(v.vis||[])}<p class="err" id="err" hidden></p><button class="btn big">Guardar</button></form>`)}
+function formAbono(vid){const v=S.ventas[vid];if(!v)return;const c=calc(v),cl=S.clientes[v.clienteId]||{};const sug=c.vis?(c.prox===today()?c.proxMonto:(c.atraso||c.proxMonto)):Math.min(c.cuota,c.saldo);
   sheet(`<form class="frm" data-form="abono" data-id="${esc(vid)}"><div class="moH"><span>Monto que pagó ($)</span><button type="button" class="moB baja" data-act="cuotaMenos" data-id="${Math.round(c.cuota*100)/100}" aria-label="Una cuota menos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v9M8 12.5l4 4 4-4"/></svg></button><button type="button" class="moB sube" data-act="cuotaMas" data-id="${Math.round(c.cuota*100)/100}" aria-label="Una cuota más"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16.5v-9M8 11.5l4-4 4 4"/></svg></button></div><label class="moL"><span class="clr"><input name="monto" inputmode="decimal" value="${Math.round(sug*100)/100}" required aria-label="Monto que pagó"><button type="button" class="cx" data-act="vaciar" aria-label="Borrar monto">✕</button></span></label>
 ${metSel(true)}<label>Fecha<input type="date" name="fecha" value="${today()}" required${perm('fechaAbono')?'':' readonly'}></label><label>Nota (opcional)<input name="nota" placeholder="N.º de comprobante, quién trajo el pago…"></label>
 <p class="err" id="err" hidden></p>${telWa(cl)?`<a class="btn wa big" id="abWa" href="#" target="_blank" rel="noopener">Registrar y enviar por WhatsApp</a><button class="btn ghost">Registrar sin enviar</button>`:`<button class="btn big">Registrar abono</button><p class="mute small">Guarda su celular para enviarle el saldo por WhatsApp.</p>`}</form>`);updAbWa()}
@@ -952,7 +963,7 @@ function formRefi(vid){const v=S.ventas[vid];if(!v)return;const c=calc(v),cl=S.c
 <p class="prev">Saldo que pasa al nuevo préstamo: ${money(c.saldo)}. Este crédito queda cerrado y su tarjeta lo muestra.</p>
 <div class="two"><label>Interés total (%)<input name="tasa" inputmode="decimal" value="${esc(v.tasa??0)}"></label><label>Recargo por refinanciar ($)<input name="extra" inputmode="decimal" value="0"></label></div>
 <div class="two"><label>Número de cuotas<input name="cuotas" type="number" inputmode="numeric" min="1" max="365" value="${esc(v.cuotas||4)}"></label><label>Paga cada<select name="frec">${['diario','cada2','semanal','quincenal','mensual'].map(x=>`<option value="${x}"${x===v.frec?' selected':''}>${{diario:'Día',cada2:'2 días',semanal:'Semana',quincenal:'15 días',mensual:'Mes'}[x]}</option>`).join('')}</select></label></div>
-<div class="grp chks" data-g2="diario"><label class="chk"><input type="checkbox" name="sab"${v.sab===false?'':' checked'}> Cobra los sábados</label><label class="chk"><input type="checkbox" name="dom"${v.dom===false?'':' checked'}> Cobra los domingos</label></div>
+<div class="grp chks" data-g2="diario"><label class="chk"><input type="checkbox" name="sab"${v.sab===false?'':' checked'}> Cobra los sábados</label><label class="chk"><input type="checkbox" name="dom"${v.dom===false?'':' checked'}> Cobra los domingos</label>${visHtml()}</div>
 <div class="two"><label>Fecha<input type="date" name="fecha" value="${t}"${perm('fechaPrestamo')?'':' readonly'}></label><label>Primera cuota<input type="date" name="inicio" value="${addI(t,v.frec||'quincenal',1)}"${perm('fechaPrestamo')?'':' readonly'}></label></div>
 <p class="prev" id="prev"></p><p class="err" id="err" hidden></p><button class="btn big">Refinanciar</button></form>`);prev()}
 function leerRefi(f){const sal=+f.dataset.saldo,extra=num(f.extra.value)||0,cap=Math.round((sal+extra)*100)/100,tasa=num(f.tasa.value)||0,n=parseInt(f.cuotas.value),fr=f.frec.value,meses=Math.max(1,n||1)*MESES[fr],int=Math.round(cap*tasa/100*100)/100;return{sal,extra,cap,tasa,n,fr,meses,int,tot:cap+int}}
@@ -981,6 +992,7 @@ ${ms.length?`<ul class="list">${ms.map(m=>`<li class="item"><div class="main" st
 function err(m){const e=$('#err');if(e){e.textContent=m;e.hidden=false}else toast(m)}
 
 const SUB={
+  visDias(f){const v=S.ventas[f.dataset.id];if(!v||miRol()!=='admin')return close();const vis=visLee(f);if(f.visOn.checked&&!vis.length)return err('Elige los días de visita.');put('ventas',{...v,vis});close();toast(vis.length?'Visita los '+visTxt(vis):'Cobro diario normal')},
   async pago(f){const id=f.dataset.id,n=PNEG[id];if(!n||!esSuper())return close();const m=num(f.monto.value),ms=parseInt(f.meses.value)||1;if(isNaN(m)||m<0)return err('Escribe el monto.');
     const base=Math.max(Date.now(),+n.activoHasta||0),hasta=base+ms*30*DIA,{doc,writeBatch}=FB.fs,b=writeBatch(FB.db);
     b.update(doc(FB.db,'negocios',id),{activoHasta:hasta,estado:'activo',prueba:false});b.set(doc(FB.db,'negocios',id,'pagos',uid()),{monto:m,meses:ms,nota:f.nota.value.trim(),hasta,creado:Date.now(),por:yo});
@@ -1044,7 +1056,8 @@ const SUB={
       if(r.tasa<+perm('intMin')||r.tasa>+perm('intMax'))return err('El interés debe estar entre '+perm('intMin')+'% y '+perm('intMax')+'%.');
       if(!perm('prestarActivo')&&Object.values(S.ventas).some(v=>v.clienteId===f.cli.value&&!calc(v).pagada))return err('Este cliente ya tiene un préstamo activo.');
       if(!perm('cajaNeg')&&caja().disp-r.cap<-0.004)return err('No hay suficiente dinero en caja ('+money(caja().disp)+').')}
-    const o={id:uid(),tipo:r.tipo,clienteId:f.cli.value,desc:r.tipo==='prestamo'?'':f.desc.value.trim(),total:Math.round(r.tot*100)/100,entrada:Math.round(r.ent*100)/100,cuotas:r.n,frec:r.fr,sab:f.sab.checked,dom:f.dom.checked,fecha:f.fecha.value,inicio:f.inicio.value,obs:f.obs?f.obs.value.trim():'',codeudor:f.cod?f.cod.value:'',creado:Date.now()};
+    if(f.visOn&&f.visOn.checked&&f.frec.value==='diario'&&!visLee(f).length)return err('Elige los días de visita.');
+    const o={id:uid(),tipo:r.tipo,clienteId:f.cli.value,desc:r.tipo==='prestamo'?'':f.desc.value.trim(),total:Math.round(r.tot*100)/100,entrada:Math.round(r.ent*100)/100,cuotas:r.n,frec:r.fr,sab:f.sab.checked,dom:f.dom.checked,vis:visLee(f),fecha:f.fecha.value,inicio:f.inicio.value,obs:f.obs?f.obs.value.trim():'',codeudor:f.cod?f.cod.value:'',creado:Date.now()};
     if(r.tipo==='prestamo'){o.capital=Math.round(r.cap*100)/100;o.tasa=r.tasa;o.interes=r.int}
     try{localStorage.setItem(LK+'-tipo',r.tipo)}catch(e){}
     put('ventas',o);const dc=caja().disp;toast(r.tipo==='prestamo'&&dc<-0.004?'Préstamo guardado. Ojo: la caja quedó en '+money(dc)+'.':r.tipo==='prestamo'?'Préstamo guardado':'Venta guardada');verCli(o.clienteId)},
@@ -1055,9 +1068,9 @@ const SUB={
     if(perm('limiteOn')&&+perm('limite')>0&&r.cap>+perm('limite'))return err('El límite por préstamo es '+money(perm('limite'))+'.');
     if(r.tasa<+perm('intMin')||r.tasa>+perm('intMax'))return err('El interés debe estar entre '+perm('intMin')+'% y '+perm('intMax')+'%.');
     if(!(r.cap>0))return err('Este crédito no tiene saldo para refinanciar.');if(r.extra<0||r.tasa<0)return err('El recargo y el interés no pueden ser negativos.');if(!(r.n>=1))return err('El número de cuotas debe ser 1 o más.');if(!f.fecha.value||!f.inicio.value)return err('Revisa las fechas.');
-    const now=Date.now();
+    if(f.visOn&&f.visOn.checked&&f.frec.value==='diario'&&!visLee(f).length)return err('Elige los días de visita.');const now=Date.now();
     put('abonos',{id:uid(),tipo:'refi',ventaId:v.id,clienteId:v.clienteId,monto:r.sal,fecha:f.fecha.value,nota:'',creado:now});
-    put('ventas',{id:uid(),tipo:'prestamo',refiDe:v.id,clienteId:v.clienteId,desc:'',capital:r.cap,tasa:r.tasa,interes:r.int,total:Math.round(r.tot*100)/100,entrada:0,cuotas:r.n,frec:r.fr,sab:f.sab.checked,dom:f.dom.checked,fecha:f.fecha.value,inicio:f.inicio.value,creado:now+1});
+    put('ventas',{id:uid(),tipo:'prestamo',refiDe:v.id,clienteId:v.clienteId,desc:'',capital:r.cap,tasa:r.tasa,interes:r.int,total:Math.round(r.tot*100)/100,entrada:0,cuotas:r.n,frec:r.fr,sab:f.sab.checked,dom:f.dom.checked,vis:visLee(f),fecha:f.fecha.value,inicio:f.inicio.value,creado:now+1});
     toast('Crédito refinanciado');verCli(v.clienteId)},
   abono(f,wa){const v=S.ventas[f.dataset.id];if(!v)return close();const m=num(f.monto.value),c=calc(v);
     if(isNaN(m)||m<=0)return err('Escribe un monto mayor que cero.');if(m>c.saldo+0.005)return err('Es más de lo que debe en este crédito ('+money(c.saldo)+').');
@@ -1069,7 +1082,7 @@ function abrirMnu(b){const m=$('#mnu'),r=b.getBoundingClientRect();m.hidden=fals
 function cerrarMnu(){$('#mnu').hidden=true;$('#mnuBg').hidden=true}
 const ACT={
   mnu:(id,b)=>{$('#mnu').hidden?abrirMnu(b):cerrarMnu()},
-  close,cli:id=>verCli(id),nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>formVenta(id),abono:id=>formAbono(id),
+  close,cli:id=>verCli(id),nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>formVenta(id),abono:id=>formAbono(id),visDias:id=>{if(miRol()==='admin')formVis(id)},
   cliDesdeVenta:()=>{afterCli=true;formCli()},
   copiarMsg:async x=>{try{await navigator.clipboard.writeText(x);toast('Mensaje copiado')}catch(e){toast('Tu navegador no dejó copiar.')}},
   quitarFoto:()=>{fotoTmp='';const a=$('.fotoF .av');if(a)a.innerHTML='';toast('Se quitará al guardar')},
