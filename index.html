@@ -185,6 +185,15 @@ body:is([data-rol=cobra],[data-rol=super]) .gov{display:none!important}
 #toast[hidden]{display:none}
 @media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}.kpis .k:first-child{grid-column:1/-1}.k:not(:first-child) b{margin-top:2px}.card{margin-inline:-4px}.card table{font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.sxw{position:relative;display:flex;align-items:center;min-width:0}
+.tools .sxw{flex:1 1 200px}
+#qBar .sxw{flex:1}
+.sxw>input{flex:1;min-width:0}
+.sxw.on>input{padding-right:44px!important}
+.sxx{display:none!important;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px!important;height:36px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%;background:none!important;color:#8696a0!important;cursor:pointer;place-items:center}
+.sxw.on .sxx{display:grid!important}
+.sxx svg{width:20px!important;height:20px!important;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;padding:0!important;background:none!important}
 </style>
 </head>
 <body>
@@ -478,17 +487,17 @@ function render(){
   const ms=Object.values(S.metodos).sort(byName),porM={};
   for(const a of Object.values(S.abonos))if(String(a.fecha).slice(0,7)===mes&&(a.tipo||'abono')==='abono'&&!a.anulado&&a.metodo&&enRuta(cliA(a)))porM[a.metodo]=(porM[a.metodo]||0)+(+a.monto||0);
   $('#lMet').innerHTML=ms.length?ms.map(m=>`<button class="chip" data-act="met" data-id="${esc(m.id)}"><b>${esc(m.nombre)}</b><span>${money(porM[m.id]||0)} este mes</span></button>`).join(''):'<p class="mute small" style="margin:0">Agrega cómo te pagan: efectivo, transferencia a tu banco, etc. Al registrar un abono eliges una.</p>';
-  const qc=(cbModo==='hoy'?$('#qCob').value:qMem.hoy).trim().toLowerCase(),qs=(cbModo==='sal'?$('#qCob').value:qMem.sal).trim().toLowerCase(),tH=today(),abH=v=>Object.values(S.abonos).some(a=>a.ventaId===v.id&&!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===tH),actF=act.filter(x=>!(x.c.vis&&!x.c.vis.includes(pd(tH).getDay())&&!x.c.atraso)).filter(x=>!(CONF.ocAb&&abH(x.v))&&!(CONF.ocAdel&&!x.c.atraso&&x.c.prox&&x.c.prox>tH)),actQ=qc?actF.filter(x=>{const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').toLowerCase().includes(qc)||String(cl.tel||'').includes(qc)||String(cl.ced||'').includes(qc)}):actF;
+  const qc=(cbModo==='hoy'?$('#qCob').value:qMem.hoy).trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase(),qs=(cbModo==='sal'?$('#qCob').value:qMem.sal).trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase(),tH=today(),abH=v=>Object.values(S.abonos).some(a=>a.ventaId===v.id&&!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===tH),actF=act.filter(x=>!(x.c.vis&&!x.c.vis.includes(pd(tH).getDay())&&!x.c.atraso)).filter(x=>!(CONF.ocAb&&abH(x.v))&&!(CONF.ocAdel&&!x.c.atraso&&x.c.prox&&x.c.prox>tH)),actQ=qc?actF.filter(x=>{const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(qc)||String(cl.tel||'').includes(qc)||String(cl.ced||'').includes(qc)}):actF;
   const ultAb=v=>Object.values(S.abonos).filter(a=>a.ventaId===v.id&&!a.anulado&&(a.tipo||'abono')==='abono').reduce((m,a)=>a.fecha>m?a.fecha:m,'');
   $('#cbHoy').classList.toggle('on',cbModo==='hoy');$('#cbSal').classList.toggle('on',cbModo==='sal');
   if(tab==='cobros')$('#cTit').textContent=cbModo==='sal'?'Saldados':'Cobrar hoy';
-  {const sal=vs.filter(x=>x.c.pagada&&!x.c.refi).map(x=>({...x,ua:ultAb(x.v)})).filter(x=>{if(!qs)return true;const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').toLowerCase().includes(qs)||String(cl.tel||'').includes(qs)||String(cl.ced||'').includes(qs)}).sort((a,b)=>String(b.ua).localeCompare(String(a.ua)));
+  {const sal=vs.filter(x=>x.c.pagada&&!x.c.refi).map(x=>({...x,ua:ultAb(x.v)})).filter(x=>{if(!qs)return true;const cl=S.clientes[x.v.clienteId]||{};return String(cl.nombre||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(qs)||String(cl.tel||'').includes(qs)||String(cl.ced||'').includes(qs)}).sort((a,b)=>String(b.ua).localeCompare(String(a.ua)));
     $('#lSal').innerHTML=sal.length?sal.map(({v,c,ua})=>{const cl=S.clientes[v.clienteId]||{nombre:'Cliente borrado'};return `<li class="item"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${av(cl)}</button><button class="main" data-act="cli" data-id="${esc(v.clienteId)}"><span class="nm">${esc(cl.nombre)}</span><span class="sub">${esc([cl.tel,'Crédito del '+fd(v.fecha),ua?'Último abono '+fd(ua):''].filter(Boolean).join(' · '))}</span></button><div class="side"><span class="amt">${money(v.total||0)}</span><span class="mute small">saldado</span></div></li>`}).join(''):qs?'<li class="empty">Ningún cliente con «'+esc(qs)+'».</li>':emptyMsg('Aún no hay créditos saldados','Aquí aparecen los créditos que ya terminaron de pagar.')}
   $('#lCobros').classList.toggle('off',cbModo==='sal');$('#lSal').classList.toggle('off',cbModo!=='sal');
   requestAnimationFrame(()=>{if(tab==='cobros'&&mode!=='cargando'&&$('#ov').hidden&&cobY>0&&Math.abs(scrollY-cobY)>40)scrollTo(0,cobY)});
   $('#lCobros').innerHTML=mode==='cargando'?'<li class="empty">Cargando…</li>':qc&&!actQ.length?'<li class="empty">Ningún cliente con «'+esc(qc)+'».</li>':actQ.length?actQ.map(x=>rowVenta(x.v,x.c)).join(''):vs.length?emptyMsg('Nadie te debe nada','Todos los préstamos están pagados.'):emptyMsg('Aún no hay préstamos','Agrega tu primer cliente y su préstamo, como harías en una tarjeta de papel.','nuevaVenta','+ Nuevo préstamo');
-  const q=$('#q').value.trim().toLowerCase();
-  const cs=Object.values(S.clientes).filter(c=>rutaOk(c.ruta)).filter(c=>!q||String(c.nombre).toLowerCase().includes(q)||String(c.tel||'').includes(q)||String(c.ced||'').includes(q)).sort(byName);
+  const q=$('#q').value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  const cs=Object.values(S.clientes).filter(c=>rutaOk(c.ruta)).filter(c=>!q||String(c.nombre).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(q)||String(c.tel||'').includes(q)||String(c.ced||'').includes(q)).sort(byName);
   $('#lClientes').innerHTML=cs.length?cs.map(c=>{const s=saldoCli(c.id),l=late.has(c.id);return `<li class="item${l?' late':''}"><button class="avb" data-act="perfil" data-id="${esc(c.id)}" aria-label="Contactar a ${esc(c.nombre)}">${avE(c,estCli(c.id))}</button><button class="main" data-act="cli" data-id="${esc(c.id)}"><span class="nm">${esc(c.nombre)}</span><span class="sub">${c.inactivo?'Inactivo · ':''}${l?'Tiene cuotas atrasadas':esc(c.tel||'Sin teléfono')}${!ruta&&c.ruta&&nomRuta(c.ruta)?' · '+esc(nomRuta(c.ruta)):''}</span></button><div class="side"><span class="amt">${money(s)}</span><span class="lbl">debe</span></div></li>`}).join(''):q?emptyMsg('Nadie con ese nombre',''):emptyMsg('Sin clientes todavía','Cada cliente tendrá su propia tarjeta con lo que le prestaste y lo que ha abonado.','nuevoCli','+ Agregar cliente');
   const vp=$('#vp').checked;const lv=vs.filter(x=>vp||!x.c.pagada).sort((a,b)=>String(b.v.fecha).localeCompare(String(a.v.fecha)));
   $('#lVentas').innerHTML=lv.length?lv.map(x=>rowVenta(x.v,x.c)).join(''):emptyMsg('No hay préstamos para mostrar',vs.length?'Marca «Mostrar préstamos ya pagados» para ver los anteriores.':'');
@@ -592,7 +601,7 @@ function renderMovs(totId,listId,tipos){const mes=today().slice(0,7),ms=Object.v
   $('#'+totId).innerHTML=tipos.map(k=>`<tr><td>${CJ[k][0]} este mes<div class="lbl">Total: ${money(tot(k))}</div></td><td class="n">${money(totM(k))}</td></tr>`).join('')+(listId==='lInv'?`<tr><td>Ganancia en intereses</td><td class="n">${money(caja().gan)}</td></tr>`:'')+`<tr class="tot"><td>Caja disponible</td><td class="n">${money(caja().disp)}</td></tr>`;
   $('#'+listId).innerHTML=ms.length?ms.slice(0,150).map(movRow).join(''):'<li class="empty">Aún no hay movimientos.</li>'}
 function codDe(id){return Object.values(S.ventas).filter(v=>v.codeudor===id)}
-function renderCod(){const q=$('#qc').value.trim().toLowerCase();const cs=Object.values(S.codeudores).filter(c=>!q||String(c.nombre).toLowerCase().includes(q)||String(c.ced||'').includes(q)).sort(byName);
+function renderCod(){const q=$('#qc').value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();const cs=Object.values(S.codeudores).filter(c=>!q||String(c.nombre).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(q)||String(c.ced||'').includes(q)).sort(byName);
   $('#lCod').innerHTML=cs.length?cs.map(c=>{const vs=codDe(c.id),act=vs.filter(v=>!calc(v).pagada).length;return `<li class="item">${av(c)}<button class="main" data-act="cod" data-id="${esc(c.id)}"><span class="nm">${esc(c.nombre)}</span><span class="sub">${esc([c.ced?'C.I. '+c.ced:'',c.tel].filter(Boolean).join(' · ')||'Sin datos de contacto')}</span></button><div class="side"><span class="amt">${act}</span><span class="lbl">${act===1?'préstamo activo':'préstamos activos'}</span></div></li>`}).join('')
     :q?emptyMsg('Nadie con ese nombre',''):emptyMsg('Sin codeudores todavía','Registra a las personas que garantizan los préstamos y elígelas al crear el préstamo.','nuevoCod','+ Agregar codeudor')}
 function formCod(id){const c=S.codeudores[id]||{};const vs=id?codDe(id):[];
@@ -1122,8 +1131,8 @@ ${ab.length?`<ul class="list">${ab.map(a=>{const cl=S.clientes[cliA(a)]||{nombre
   delCli:(id,b)=>{if(armed(b,'Toca otra vez para borrar')){del('clientes',id);close()}},
   respaldo:async()=>{try{await navigator.clipboard.writeText(JSON.stringify({fecha:today(),...F,usuarios:undefined,config:undefined}));toast('Respaldo copiado. Pégalo en una nota o mensaje.')}catch(e){toast('Tu navegador no dejó copiar.')}}
 };
-function cliBuscar(){const q=$('#cliQ'),ul=$('#cliRes'),f=q&&q.closest('form');if(!f)return;const sel=f.cli,t=q.value.trim().toLowerCase(),ops=[...sel.options].filter(o=>o.value);
-  const m=ops.filter(o=>{const c=S.clientes[o.value]||{};return !t||String(c.nombre||'').toLowerCase().includes(t)||String(c.tel||'').includes(t)||String(c.ced||'').includes(t)}).slice(0,30);
+function cliBuscar(){const q=$('#cliQ'),ul=$('#cliRes'),f=q&&q.closest('form');if(!f)return;const sel=f.cli,t=q.value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase(),ops=[...sel.options].filter(o=>o.value);
+  const m=ops.filter(o=>{const c=S.clientes[o.value]||{};return !t||String(c.nombre||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(t)||String(c.tel||'').includes(t)||String(c.ced||'').includes(t)}).slice(0,30);
   ul.innerHTML=m.length?m.map(o=>{const c=S.clientes[o.value]||{};return `<li><button type="button" data-cli="${esc(o.value)}">${esc(c.nombre||o.textContent)}${c.tel?`<small>${esc(c.tel)}</small>`:''}</button></li>`}).join(''):'<li class="no">Ningún cliente con ese nombre.</li>';ul.hidden=false}
 document.addEventListener('input',e=>{if(e.target.id==='cliQ'){const f=e.target.closest('form');if(f&&f.cli)f.cli.value='';cliBuscar()}});
 document.addEventListener('focusin',e=>{if(e.target.id==='cliQ'){e.target.select&&e.target.select();cliBuscar()}});
@@ -1238,6 +1247,18 @@ document.addEventListener('click',()=>setTimeout(()=>{if(unlocked&&hayAtras())ar
 showTab();render();init();
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
+</script>
+<script>
+(function(){
+function sx(i){if(!i._sx){i._sx=1;const w=document.createElement('span');w.className='sxw';i.parentNode.insertBefore(w,i);w.appendChild(i);const b=document.createElement('button');b.type='button';b.className='sxx';b.setAttribute('aria-label','Borrar lo escrito');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';w.appendChild(b);
+i._up=()=>w.classList.toggle('on',!!i.value);i.addEventListener('input',i._up);
+b.addEventListener('pointerdown',e=>e.preventDefault());
+b.addEventListener('click',e=>{e.stopPropagation();i.value='';i.dispatchEvent(new Event('input',{bubbles:true}));i._up();i.focus()});}
+i._up()}
+const all=()=>document.querySelectorAll('input[type=search]').forEach(sx);
+all();new MutationObserver(all).observe(document.body,{childList:true,subtree:true});
+document.addEventListener('focusin',all);
+})();
 </script>
 </body>
 </html>
