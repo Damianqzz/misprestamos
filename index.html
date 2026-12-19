@@ -466,7 +466,7 @@ function rowVenta(v,c,cli=true){
   const cl=S.clientes[v.clienteId]||{nombre:'Cliente borrado'};const pct=v.total>0?Math.min(100,c.pag/v.total*100):100;
   const estado=c.pagada?(c.refi?'Refinanciado':'Pagado completo'):c.atraso>0?'Atrasado '+money(c.atraso):'Próxima cuota '+fd(c.prox)+' · '+money(c.proxMonto);
   const wa=c.atraso>0?waLink(cl,c):'';const hoyAb=c.ab.filter(a=>!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===today()).reduce((x,a)=>x+(+a.monto||0),0);
-  return `<li class="item${c.atraso>0?' late':''}"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${avE(cl,estV(c))}</button><button class="main" data-act="cli" data-id="${esc(v.clienteId)}">
+  return `<li class="item${c.atraso>0?' late':''}"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${avE(cl,estV(c))}</button><button class="main" data-act="cliV" data-id="${esc(v.id)}">
 <span class="nm">${esc(cli?cl.nombre:(nombreV(v)))}</span><span class="sub">${cli?esc(nombreV(v))+' · ':''}${esc(estado)}</span>${hoyAb>0&&CONF.abHoy?`<span class="sub" style="color:var(--ok,#3fd39a);font-weight:700">✓ Abonó hoy ${money(hoyAb)}</span>`:''}</button>
 <div class="side"><span class="amt">${money(c.saldo)}</span><span class="lbl">${c.pagada?'pagado':'debe'}</span>
 ${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Abonar</button>`}</div></li>`;
@@ -508,7 +508,7 @@ function render(){
 const ordDe=c=>{const o=+((c||{}).orden);return isFinite(o)&&(c||{}).orden!==undefined&&(c||{}).orden!==null&&(c||{}).orden!==''?o:null};
 const cmpOrd=(a,b)=>{const x=ordDe(a),y=ordDe(b);return x!==null&&y!==null?x-y:x!==null?-1:y!==null?1:0};
 function cliOrden(){return Object.values(S.clientes).filter(c=>rutaOk(c.ruta)&&!c.inactivo).sort((a,b)=>cmpOrd(a,b)||byName(a,b))}
-let ordSucio=false,cbModo='hoy',cobY=0;const qMem={hoy:'',sal:''},qAb={hoy:false,sal:false},yMem={hoy:0,sal:0};addEventListener('scroll',()=>{if(tab==='cobros'&&$('#ov').hidden&&!document.hidden)cobY=scrollY},{passive:true});let arr=null,mapaL=null,mapaG=null,leafP=null;
+let soloV='';let ordSucio=false,cbModo='hoy',cobY=0;const qMem={hoy:'',sal:''},qAb={hoy:false,sal:false},yMem={hoy:0,sal:0};addEventListener('scroll',()=>{if(tab==='cobros'&&$('#ov').hidden&&!document.hidden)cobY=scrollY},{passive:true});let arr=null,mapaL=null,mapaG=null,leafP=null;
 function renderOrden(){if(arr||ordSucio)return;const cs=cliOrden();
   $('#lOrden').innerHTML=cs.length?cs.map((c,i)=>`<li data-cid="${esc(c.id)}"><span class="n">${i+1}</span><span class="t"><b>${esc(c.nombre)}</b><span>${esc([c.dir,c.gps?'📍':''].filter(Boolean).join(' · ')||'Sin dirección')}</span></span><span class="g" aria-label="Arrastrar"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span></li>`).join(''):'<li class="mute">Aún no hay clientes.</li>';
   if(tab==='rutas')pintarMapa(cs)}
@@ -863,7 +863,7 @@ function showTab(){tab=TABS.includes(location.hash.slice(1))?location.hash.slice
 
 /* --- hoja --- */
 function sheet(h,fn=null){live=fn;$('#sc').innerHTML=h;$('#ov').hidden=false;const f=$('#sc input:not([type=hidden]),#sc select');if(f&&!fn&&matchMedia('(min-width:700px)').matches)f.focus()}
-function close(){$('#ov').hidden=true;live=null;afterCli=false;if(tab==='cobros'&&cobY>0){const y=cobY;requestAnimationFrame(()=>{if(Math.abs(scrollY-y)>40)scrollTo(0,y)})}}
+function close(){$('#ov').hidden=true;live=null;soloV='';afterCli=false;if(tab==='cobros'&&cobY>0){const y=cobY;requestAnimationFrame(()=>{if(Math.abs(scrollY-y)>40)scrollTo(0,y)})}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 
 function conPais(t){t=String(t||'').replace(/\D/g,'');if(t.length<7)return'';const k=CONF.pais||'593';if(t.startsWith('00'))return t.slice(2);if(t.startsWith('0'))return k+t.slice(1);if(t.startsWith(k)&&t.length>k.length+7)return t;if(t.length<=10)return k+t;return t}
@@ -894,7 +894,8 @@ function waLink(cl,c){let t=String(cl.tel||'').replace(/\D/g,'');if(t.length<7)r
 function verCli(id){const cl=S.clientes[id];if(!cl)return close();
   const vs=Object.values(S.ventas).filter(v=>v.clienteId===id).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
   let tot=0,waC=null;
-  const cards=vs.map(v=>{const c=calc(v);tot+=c.saldo;if(!c.pagada&&(!waC||c.atraso>waC.atraso))waC=c;
+  const solo=soloV&&S.ventas[soloV]&&S.ventas[soloV].clienteId===id?soloV:'';
+  const cards=vs.map(v=>{const c=calc(v);tot+=c.saldo;if(!c.pagada&&(!waC||c.atraso>waC.atraso))waC=c;if(solo&&v.id!==solo)return '';
     let run=+v.total||0;const pr=v.tipo==='prestamo';const rows=pr?[`<tr><td class="d">${fd(v.fecha)}</td><td>Prestado</td><td class="n"></td><td class="n">${money(v.capital)}</td><td></td></tr>`,`<tr><td class="d">${fd(v.fecha)}</td><td>Interés ${esc(v.tasa)}%</td><td class="n">+${money(v.interes)}</td><td class="n">${money(run)}</td><td></td></tr>`]:[`<tr><td class="d">${fd(v.fecha)}</td><td>Compra</td><td class="n"></td><td class="n">${money(run)}</td><td></td></tr>`];
     if(+v.entrada>0){run-=+v.entrada;rows.push(`<tr><td class="d">${fd(v.fecha)}</td><td>Entrada</td><td class="n">${money(v.entrada)}</td><td class="n">${money(run)}</td><td></td></tr>`)}
     for(const a of c.ab){const ti=MOV[a.tipo]?a.tipo:'abono',m=+a.monto||0,an=!!a.anulado;if(!an)run+=ti==='multa'?m:-m;rows.push(`<tr${an?' class="anul"':''}><td class="d">${fd(a.fecha)}</td><td>${MOV[ti]}${a.metodoNombre?' · '+esc((S.metodos[a.metodo]||{}).nombre||a.metodoNombre):''}${a.nota?' · '+esc(a.nota):''}${an&&a.motivo?' · Motivo: '+esc(a.motivo):''}</td><td class="n">${ti==='multa'?'+':ti==='abono'?'':'−'}${money(m)}</td><td class="n">${money(Math.max(0,run))}</td><td>${an?`<span class="tag">Anulado</span>`:ti==='refi'?'':`<button class="anb" data-act="anular" data-id="${esc(a.id)}">Anular</button>`}</td></tr>`)}
@@ -1069,7 +1070,7 @@ const SUB={
     const o={id:uid(),tipo:r.tipo,clienteId:f.cli.value,desc:r.tipo==='prestamo'?'':f.desc.value.trim(),total:Math.round(r.tot*100)/100,entrada:Math.round(r.ent*100)/100,cuotas:r.n,frec:r.fr,sab:f.sab.checked,dom:f.dom.checked,vis:visLee(f),fecha:f.fecha.value,inicio:f.inicio.value,obs:f.obs?f.obs.value.trim():'',codeudor:f.cod?f.cod.value:'',creado:Date.now()};
     if(r.tipo==='prestamo'){o.capital=Math.round(r.cap*100)/100;o.tasa=r.tasa;o.interes=r.int}
     try{localStorage.setItem(LK+'-tipo',r.tipo)}catch(e){}
-    put('ventas',o);const dc=caja().disp;toast(r.tipo==='prestamo'&&dc<-0.004?'Préstamo guardado. Ojo: la caja quedó en '+money(dc)+'.':r.tipo==='prestamo'?'Préstamo guardado':'Venta guardada');verCli(o.clienteId)},
+    put('ventas',o);const dc=caja().disp;toast(r.tipo==='prestamo'&&dc<-0.004?'Préstamo guardado. Ojo: la caja quedó en '+money(dc)+'.':r.tipo==='prestamo'?'Préstamo guardado':'Venta guardada');if(soloV)soloV=o.id;verCli(o.clienteId)},
   mov(f){const v=S.ventas[f.dataset.id];if(!v)return close();const t=f.dataset.t,m=num(f.monto.value),c=calc(v);
     if(isNaN(m)||m<=0)return err('Escribe un valor mayor que cero.');if(t==='descuento'&&m>c.saldo+0.005)return err('El descuento es mayor que lo que debe ('+money(c.saldo)+').');
     put('abonos',{id:uid(),tipo:t,ventaId:v.id,clienteId:v.clienteId,monto:Math.round(m*100)/100,fecha:f.fecha.value||today(),nota:f.nota.value.trim(),creado:Date.now()});toast(t==='multa'?'Multa agregada':'Descuento aplicado');verCli(v.clienteId)},
@@ -1079,8 +1080,8 @@ const SUB={
     if(!(r.cap>0))return err('Este crédito no tiene saldo para refinanciar.');if(r.extra<0||r.tasa<0)return err('El recargo y el interés no pueden ser negativos.');if(!(r.n>=1))return err('El número de cuotas debe ser 1 o más.');if(!f.fecha.value||!f.inicio.value)return err('Revisa las fechas.');
     if(f.visOn&&f.visOn.checked&&f.frec.value==='diario'&&!visLee(f).length)return err('Elige los días de visita.');const now=Date.now();
     put('abonos',{id:uid(),tipo:'refi',ventaId:v.id,clienteId:v.clienteId,monto:r.sal,fecha:f.fecha.value,nota:'',creado:now});
-    put('ventas',{id:uid(),tipo:'prestamo',refiDe:v.id,clienteId:v.clienteId,desc:'',capital:r.cap,tasa:r.tasa,interes:r.int,total:Math.round(r.tot*100)/100,entrada:0,cuotas:r.n,frec:r.fr,sab:f.sab.checked,dom:f.dom.checked,vis:visLee(f),fecha:f.fecha.value,inicio:f.inicio.value,creado:now+1});
-    toast('Crédito refinanciado');verCli(v.clienteId)},
+    const nid=uid();put('ventas',{id:nid,tipo:'prestamo',refiDe:v.id,clienteId:v.clienteId,desc:'',capital:r.cap,tasa:r.tasa,interes:r.int,total:Math.round(r.tot*100)/100,entrada:0,cuotas:r.n,frec:r.fr,sab:f.sab.checked,dom:f.dom.checked,vis:visLee(f),fecha:f.fecha.value,inicio:f.inicio.value,creado:now+1});
+    toast('Crédito refinanciado');if(soloV===v.id)soloV=nid;verCli(v.clienteId)},
   abono(f,wa){const v=S.ventas[f.dataset.id];if(!v)return close();const m=num(f.monto.value),c=calc(v);
     if(isNaN(m)||m<=0)return err('Escribe un monto mayor que cero.');if(m>c.saldo+0.005)return err('Es más de lo que debe en este crédito ('+money(c.saldo)+').');
     let mt=f.metodo?S.metodos[f.metodo.value]:null;if(f.metodo&&f.metodo.value==='__ef'){mt={id:uid(),nombre:'Efectivo',creado:Date.now()};put('metodos',mt)}
@@ -1091,7 +1092,7 @@ function abrirMnu(b){const m=$('#mnu'),r=b.getBoundingClientRect();m.hidden=fals
 function cerrarMnu(){$('#mnu').hidden=true;$('#mnuBg').hidden=true}
 const ACT={
   mnu:(id,b)=>{$('#mnu').hidden?abrirMnu(b):cerrarMnu()},
-  close,cli:id=>verCli(id),nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>formVenta(id),abono:id=>formAbono(id),visDias:id=>{if(miRol()==='admin')formVis(id)},
+  close,cli:id=>{soloV='';verCli(id)},cliV:id=>{const v=S.ventas[id];if(!v)return;soloV=id;verCli(v.clienteId)},nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>formVenta(id),abono:id=>formAbono(id),visDias:id=>{if(miRol()==='admin')formVis(id)},
   cliDesdeVenta:()=>{afterCli=true;formCli()},
   copiarMsg:async x=>{try{await navigator.clipboard.writeText(x);toast('Mensaje copiado')}catch(e){toast('Tu navegador no dejó copiar.')}},
   quitarFoto:()=>{fotoTmp='';const a=$('.fotoF .av');if(a)a.innerHTML='';toast('Se quitará al guardar')},
