@@ -482,7 +482,8 @@ function render(){
   $('#kPor').textContent=money(por);$('#kAtr').textContent=money(atr);$('#kMes').textContent=money(mesC);
   $('#kAtrL').textContent=late.size?`Atrasado (${late.size} ${late.size===1?'cliente':'clientes'})`:'Atrasado';
   $('#modo').textContent=mode!=='nube'?'Cargando tus datos…':navigator.onLine?'En línea: todo se guarda en la nube':'Sin señal: se guarda en el celular y se envía al volver la señal';
-  const act=vs.filter(x=>!x.c.pagada).sort((a,b)=>cmpOrd(S.clientes[a.v.clienteId],S.clientes[b.v.clienteId])||(b.c.atraso>0)-(a.c.atraso>0)||(a.c.atraso>0&&b.c.atraso>0?b.c.atraso-a.c.atraso:String(a.c.prox).localeCompare(String(b.c.prox))));
+  const actP=vs.filter(x=>!x.c.pagada),gK={};actP.forEach(x=>{const k=gK[x.v.clienteId];if(!k||(x.c.atraso>0)-(k.c.atraso>0)>0||(x.c.atraso>0&&k.c.atraso>0?x.c.atraso>k.c.atraso:String(x.c.prox).localeCompare(String(k.c.prox))<0))gK[x.v.clienteId]=x});
+  const act=actP.sort((a,b)=>{if(a.v.clienteId===b.v.clienteId)return String(a.v.fecha).localeCompare(String(b.v.fecha))||(+a.v.creado||0)-(+b.v.creado||0);const A=gK[a.v.clienteId],B=gK[b.v.clienteId];return cmpOrd(S.clientes[a.v.clienteId],S.clientes[b.v.clienteId])||(B.c.atraso>0)-(A.c.atraso>0)||(A.c.atraso>0&&B.c.atraso>0?B.c.atraso-A.c.atraso:String(A.c.prox).localeCompare(String(B.c.prox)))||String(a.v.clienteId).localeCompare(String(b.v.clienteId))});
 
   const ms=Object.values(S.metodos).sort(byName),porM={};
   for(const a of Object.values(S.abonos))if(String(a.fecha).slice(0,7)===mes&&(a.tipo||'abono')==='abono'&&!a.anulado&&a.metodo&&enRuta(cliA(a)))porM[a.metodo]=(porM[a.metodo]||0)+(+a.monto||0);
@@ -1092,7 +1093,7 @@ function abrirMnu(b){const m=$('#mnu'),r=b.getBoundingClientRect();m.hidden=fals
 function cerrarMnu(){$('#mnu').hidden=true;$('#mnuBg').hidden=true}
 const ACT={
   mnu:(id,b)=>{$('#mnu').hidden?abrirMnu(b):cerrarMnu()},
-  close,cli:id=>{soloV='';verCli(id)},cliV:id=>{const v=S.ventas[id];if(!v)return;soloV=id;verCli(v.clienteId)},nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>formVenta(id),abono:id=>formAbono(id),visDias:id=>{if(miRol()==='admin')formVis(id)},
+  close,cli:id=>{soloV='';verCli(id)},cliV:id=>{const v=S.ventas[id];if(!v)return;soloV=id;verCli(v.clienteId)},nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>formVenta(id),abono:id=>{if($('#ov').hidden)soloV=id;formAbono(id)},visDias:id=>{if(miRol()==='admin')formVis(id)},
   cliDesdeVenta:()=>{afterCli=true;formCli()},
   copiarMsg:async x=>{try{await navigator.clipboard.writeText(x);toast('Mensaje copiado')}catch(e){toast('Tu navegador no dejó copiar.')}},
   quitarFoto:()=>{fotoTmp='';const a=$('.fotoF .av');if(a)a.innerHTML='';toast('Se quitará al guardar')},
