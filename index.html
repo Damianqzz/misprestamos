@@ -194,6 +194,12 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .sxx{display:none!important;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px!important;height:36px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%;background:none!important;color:#8696a0!important;cursor:pointer;place-items:center}
 .sxw.on .sxx{display:grid!important}
 .sxx svg{width:20px!important;height:20px!important;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;padding:0!important;background:none!important}
+.avz{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
+.avzb{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 22px 18px;max-width:420px;width:100%;animation:up .18s ease-out}
+.avzb h3{margin:0 0 10px;font-size:20px}
+.avzb p{margin:0 0 20px;line-height:1.45;font-size:16px}
+.avzr{display:flex;gap:10px;justify-content:flex-end}
+.avzr .btn{margin:0}
 </style>
 </head>
 <body>
@@ -906,7 +912,7 @@ ${v.codeudor&&S.codeudores[v.codeudor]?`<div class="small">Codeudor: ${esc(S.cod
 <table><thead><tr><th>Fecha</th><th>Detalle</th><th class="n">Valor</th><th class="n">Saldo</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table>
 <div class="row">${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Registrar abono</button><button class="btn ghost" data-act="multa" data-id="${esc(v.id)}">Multa</button><button class="btn ghost" data-act="descuento" data-id="${esc(v.id)}">Descuento</button><button class="btn ghost" data-act="refi" data-id="${esc(v.id)}">Refinanciar</button>${v.frec==='diario'&&miRol()==='admin'?`<button class="btn ghost" data-act="visDias" data-id="${esc(v.id)}">Días de visita</button>`:''}`}<button class="btn ghost" data-act="delVenta" data-id="${esc(v.id)}">Borrar ${pr?'préstamo':'venta'}</button></div></div>`}).join('');
   const wa=waC?waLink(cl,waC):'';
-  sheet(`<div class="hd">${avE(cl,estCli(id),1)}<h2>${esc(cl.nombre)}</h2></div><div class="mute">${esc([cl.ced?'C.I. '+cl.ced:'',cl.tel,cl.tel2,cl.dir,cl.dir2?'Negocio: '+cl.dir2:'',cl.ruta&&nomRuta(cl.ruta)?'Ruta '+nomRuta(cl.ruta):''].filter(Boolean).join(' · ')||'Sin teléfono ni dirección')}${cl.inactivo?' · <b class="tag">Inactivo</b>':''}</div>${cl.nota?`<p>${esc(cl.nota)}</p>`:''}
+  sheet(`<div class="hd"><button class="avb" data-act="perfil" data-id="${esc(id)}" aria-label="Contactar a ${esc(cl.nombre)}">${avE(cl,estCli(id),1)}</button><h2>${esc(cl.nombre)}</h2></div><div class="mute">${esc([cl.ced?'C.I. '+cl.ced:'',cl.tel,cl.tel2,cl.dir,cl.dir2?'Negocio: '+cl.dir2:'',cl.ruta&&nomRuta(cl.ruta)?'Ruta '+nomRuta(cl.ruta):''].filter(Boolean).join(' · ')||'Sin teléfono ni dirección')}${cl.inactivo?' · <b class="tag">Inactivo</b>':''}</div>${cl.nota?`<p>${esc(cl.nota)}</p>`:''}
 <p class="total">${solo?'Debe en esta tarjeta':'Debe en total'} <b>${money(solo?totS:tot)}</b></p>
 <div class="row">${wa?`<a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`:''}<button class="btn" data-act="nuevaVenta" data-id="${esc(id)}">Nuevo préstamo</button><button class="btn ghost" data-act="editCli" data-id="${esc(id)}">Editar datos</button><button class="btn ghost" data-act="gpsCli" data-id="${esc(id)}">${cl.gps?'Actualizar ubicación':'Guardar ubicación'}</button></div>${cl.gps?`<p class="mute small" style="margin:-4px 0 10px">📍 Ubicación guardada el ${esc(fd(cl.gps.fecha||''))}${cl.gps.por?' por '+esc(cl.gps.por):''} · <a href="${esc(mapaCli(cl))}" target="_blank" rel="noopener" style="color:#3fd39a">Ver en el mapa</a></p>`:''}
 ${cards||'<p class="mute">Este cliente aún no tiene préstamos.</p>'}${vs.length?'':`<button class="btn ghost" data-act="delCli" data-id="${esc(id)}">Borrar cliente</button>`}`,()=>verCli(id));
@@ -926,6 +932,9 @@ ${Object.keys(S.rutas).length?`<label>Ruta<select name="ruta"><option value="">S
 <label>Nota<input name="nota" placeholder="Paga los viernes, trabaja en…" value="${esc(c.nota||'')}"></label>
 ${id?`<label class="chk"><input type="checkbox" name="activo"${c.inactivo?'':' checked'}> Cliente activo</label>`:''}
 <button class="btn big">Guardar cliente</button></form>`)}
+function avisoAct(cid,onNo){const n=Object.values(S.ventas).filter(v=>v.clienteId===cid).filter(v=>{const c=calc(v);return !c.pagada&&!c.refi}).length;if(!n)return;
+  const d=document.createElement('div');d.className='avz';d.setAttribute('role','dialog');d.innerHTML=`<div class="avzb"><h3>Cliente</h3><p>El cliente seleccionado posee ${n>1?n+' créditos activos':'un crédito activo'}. ¿Desea continuar?</p><div class="avzr"><button type="button" class="btn ghost" data-r="no">Cancelar</button><button type="button" class="btn" data-r="si">Aceptar</button></div></div>`;
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;e.stopPropagation();d.remove();if(b.dataset.r==='no'&&onNo)onNo()});document.body.appendChild(d)}
 function formVenta(cid){const cs=Object.values(S.clientes).filter(c=>c.id===cid||(!c.inactivo&&rutaOk(c.ruta))).sort(byName);
   if(!cs.length){afterCli=true;return formCli()}
   const t=today();let tipo='prestamo';try{tipo=localStorage.getItem(LK+'-tipo')||'prestamo'}catch(e){}
@@ -1093,7 +1102,7 @@ function abrirMnu(b){const m=$('#mnu'),r=b.getBoundingClientRect();m.hidden=fals
 function cerrarMnu(){$('#mnu').hidden=true;$('#mnuBg').hidden=true}
 const ACT={
   mnu:(id,b)=>{$('#mnu').hidden?abrirMnu(b):cerrarMnu()},
-  close,cli:id=>{soloV='';verCli(id)},cliV:id=>{const v=S.ventas[id];if(!v)return;soloV=id;verCli(v.clienteId)},nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>formVenta(id),abono:id=>{if($('#ov').hidden)soloV=id;formAbono(id)},visDias:id=>{if(miRol()==='admin')formVis(id)},
+  close,cli:id=>{soloV='';verCli(id)},cliV:id=>{const v=S.ventas[id];if(!v)return;soloV=id;verCli(v.clienteId)},nuevoCli:()=>formCli(),editCli:id=>formCli(id),nuevaVenta:id=>{formVenta(id);if(id)avisoAct(id,()=>verCli(id))},abono:id=>{if($('#ov').hidden)soloV=id;formAbono(id)},visDias:id=>{if(miRol()==='admin')formVis(id)},
   cliDesdeVenta:()=>{afterCli=true;formCli()},
   copiarMsg:async x=>{try{await navigator.clipboard.writeText(x);toast('Mensaje copiado')}catch(e){toast('Tu navegador no dejó copiar.')}},
   quitarFoto:()=>{fotoTmp='';const a=$('.fotoF .av');if(a)a.innerHTML='';toast('Se quitará al guardar')},
@@ -1138,7 +1147,7 @@ function cliBuscar(){const q=$('#cliQ'),ul=$('#cliRes'),f=q&&q.closest('form');i
   ul.innerHTML=m.length?m.map(o=>{const c=S.clientes[o.value]||{};return `<li><button type="button" data-cli="${esc(o.value)}">${esc(c.nombre||o.textContent)}${c.tel?`<small>${esc(c.tel)}</small>`:''}</button></li>`}).join(''):'<li class="no">Ningún cliente con ese nombre.</li>';ul.hidden=false}
 document.addEventListener('input',e=>{if(e.target.id==='cliQ'){const f=e.target.closest('form');if(f&&f.cli)f.cli.value='';cliBuscar()}});
 document.addEventListener('focusin',e=>{if(e.target.id==='cliQ'){e.target.select&&e.target.select();cliBuscar()}});
-document.addEventListener('click',e=>{const b=e.target.closest('#cliRes [data-cli]');if(b){const f=b.closest('form');f.cli.value=b.dataset.cli;$('#cliQ').value=(S.clientes[b.dataset.cli]||{}).nombre||'';$('#cliRes').hidden=true;f.cli.dispatchEvent(new Event('change',{bubbles:true}));return}
+document.addEventListener('click',e=>{const b=e.target.closest('#cliRes [data-cli]');if(b){const f=b.closest('form');f.cli.value=b.dataset.cli;$('#cliQ').value=(S.clientes[b.dataset.cli]||{}).nombre||'';$('#cliRes').hidden=true;f.cli.dispatchEvent(new Event('change',{bubbles:true}));const cid=b.dataset.cli;avisoAct(cid,()=>{if(f.cli.value!==cid)return;f.cli.value='';const q=$('#cliQ');if(q){q.value='';q.dispatchEvent(new Event('input',{bubbles:true}));q.focus()}f.cli.dispatchEvent(new Event('change',{bubbles:true}))});return}
   if(!e.target.closest('#cliRes,#cliQ')){const u=$('#cliRes');if(u)u.hidden=true}});
 function verSaldo(nom,val){$('#saNom').textContent=nom;$('#saVal').textContent=money(val);$('#saldoAv').hidden=false}
 document.addEventListener('click',e=>{if(e.target.closest('#saldoAv [data-sa]')||e.target.id==='saldoAv')$('#saldoAv').hidden=true});
