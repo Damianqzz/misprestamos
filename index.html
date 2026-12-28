@@ -1259,7 +1259,7 @@ document.addEventListener('change',e=>{const i=e.target.closest('[data-perm]');i
       if(aSal)ACT.cbModo('sal');else if(aHoy)ACT.cbModo('hoy');else if(!$('#gOv').hidden)$('#gOv').hidden=true;else if(!$('#ov').hidden)close();else{ACT.volver();scrollTo(0,0)}requestAnimationFrame(()=>els.forEach(el=>el.style.transition=''))},170)}
     else{mover(0);setTimeout(()=>els.forEach(el=>el.style.transition=''),200)}};
   document.addEventListener('touchend',fin,{passive:true});document.addEventListener('touchcancel',fin,{passive:true})}
-$('#q').addEventListener('input',render);$('#qCob').addEventListener('input',render);$('#qc').addEventListener('input',renderCod);$('#rSel').addEventListener('change',e=>setRuta(e.target.value));$('#vp').addEventListener('change',render);
+$('#q').addEventListener('input',()=>{render();scrollTo(0,0)});$('#qCob').addEventListener('input',()=>{render();cobY=0;scrollTo(0,0)});$('#qc').addEventListener('input',()=>{renderCod();scrollTo(0,0)});$('#rSel').addEventListener('change',e=>setRuta(e.target.value));$('#vp').addEventListener('change',render);
 addEventListener('hashchange',showTab);
 /* --- botón atrás del teléfono = deslizar para volver --- */
 function hayAtras(){if(document.body.classList.contains('cbQ')&&tab==='cobros')return true;if(!$('#renov').hidden||!$('#waSel').hidden||!$('#pf').hidden||!$('#mnu').hidden||!$('#panel').hidden||!$('#gOv').hidden||!$('#ov').hidden)return true;
