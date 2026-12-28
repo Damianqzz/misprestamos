@@ -210,6 +210,16 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .qd{display:none}
 tr.abq .qd{display:inline-block;width:100%;text-decoration:none}
 tr.abq .qx svg{transform:rotate(180deg)}
+.sbr{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.wsd{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:0;background:#123a2c;color:var(--brand2);padding:0;cursor:pointer;flex:none;position:relative}
+.wsd svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wsd.pend{background:#3a1416;color:#ff6b6b}
+.wsd.pend::after{content:'';position:absolute;top:3px;right:3px;width:10px;height:10px;border-radius:50%;background:#ff5252;border:2px solid var(--bg)}
+.envSal{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:4px 0 10px;padding:14px 16px;border:0;border-radius:16px;background:#3a1416;color:#ff8a80;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
+.envSal svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body.cbSal .envSal,.envSal[hidden]{display:none}
+.envNx{background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0 16px}
+.envNx .nm{font-weight:700;font-size:18px}
 </style>
 </head>
 <body>
@@ -262,7 +272,7 @@ tr.abq .qx svg{transform:rotate(180deg)}
   </section>
   <section class="view" id="v-cobros" hidden>
     
-    <div class="pgr" id="pgr"><div class="pgT" id="pgT"><ul class="list" id="lCobros"></ul><ul class="list" id="lSal"></ul></div></div>
+    <button class="envSal" id="envSal" data-act="envSal" hidden><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12Z"/><path d="M9 9.5c.3 1.8 1.8 3.8 4.5 4.8l1.2-1.2 1.8.8-.3 1.6c-3.5.3-7.9-3.3-8-7l1.5-.5.9 1.7Z"/></svg><span>Enviar saldos <b id="envN"></b></span></button><div class="pgr" id="pgr"><div class="pgT" id="pgT"><ul class="list" id="lCobros"></ul><ul class="list" id="lSal"></ul></div></div>
     <nav class="cbBar"><button id="cbHoy" class="on" data-act="cbModo" data-id="hoy"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Cobrar hoy</button><button id="cbSal" data-act="cbModo" data-id="sal"><svg viewBox="0 0 24 24"><path d="M7 11v9H4v-9zM7 11l4-8a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H7"/></svg>Saldados</button></nav>
   </section>
   <section class="view" id="v-clientes" hidden>
@@ -481,11 +491,11 @@ addEventListener('online',()=>render());addEventListener('offline',()=>render())
 function rowVenta(v,c,cli=true){
   const cl=S.clientes[v.clienteId]||{nombre:'Cliente borrado'};const pct=v.total>0?Math.min(100,c.pag/v.total*100):100;
   const estado=c.pagada?(c.refi?'Refinanciado':'Pagado completo'):c.atraso>0?'Atrasado '+money(c.atraso):'Próxima cuota '+fd(c.prox)+' · '+money(c.proxMonto);
-  const wa=c.atraso>0?waLink(cl,c):'';const hoyAb=c.ab.filter(a=>!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===today()).reduce((x,a)=>x+(+a.monto||0),0);
+  const wa=c.atraso>0?waLink(cl,c):'';const abH=c.ab.filter(a=>!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===today()),hoyAb=abH.reduce((x,a)=>x+(+a.monto||0),0),waPend=abH.some(a=>!a.waEnv);
   return `<li class="item${c.atraso>0?' late':''}"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${avE(cl,estV(c))}</button><button class="main" data-act="cliV" data-id="${esc(v.id)}">
 <span class="nm">${esc(cli?cl.nombre:(nombreV(v)))}</span><span class="sub">${cli?esc(nombreV(v))+' · ':''}${esc(estado)}</span>${hoyAb>0&&CONF.abHoy?`<span class="sub" style="color:var(--ok,#3fd39a);font-weight:700">✓ Abonó hoy ${money(hoyAb)}</span>`:''}</button>
 <div class="side"><span class="amt">${money(c.saldo)}</span><span class="lbl">${c.pagada?'pagado':'debe'}</span>
-${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Abonar</button>`}</div></li>`;
+<div class="sbr">${abH.length&&miRol()!=='cobra'?`<button class="wsd${waPend?' pend':''}" data-act="waSal" data-id="${esc(v.id)}" aria-label="${waPend?'Saldo sin enviar: enviar por WhatsApp':'Saldo ya enviado: enviar otra vez'}"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.8 7L4 20l1.1-4A8 8 0 1 1 20 12Z"/><path d="M9 9.5c.3 1.8 1.8 3.8 4.5 4.8l1.2-1.2 1.8.8-.3 1.6c-3.5.3-7.9-3.3-8-7l1.5-.5.9 1.7Z"/></svg></button>`:''}${c.pagada?'':`<button class="btn" data-act="abono" data-id="${esc(v.id)}">Abonar</button>`}</div></div></li>`;
 }
 function emptyMsg(t,s,act,lab){return `<li class="empty"><b>${t}</b>${s}${act?`<div class="row"><button class="btn" data-act="${act}">${lab}</button></div>`:''}</li>`}
 
@@ -512,6 +522,7 @@ function render(){
     $('#lSal').innerHTML=sal.length?sal.map(({v,c,ua})=>{const cl=S.clientes[v.clienteId]||{nombre:'Cliente borrado'};return `<li class="item"><button class="avb" data-act="perfil" data-id="${esc(v.clienteId)}" aria-label="Contactar a ${esc(cl.nombre)}">${av(cl)}</button><button class="main" data-act="cli" data-id="${esc(v.clienteId)}"><span class="nm">${esc(cl.nombre)}</span><span class="sub">${esc([cl.tel,'Crédito del '+fd(v.fecha),ua?'Último abono '+fd(ua):''].filter(Boolean).join(' · '))}</span></button><div class="side"><span class="amt">${money(v.total||0)}</span><span class="mute small">saldado</span></div></li>`}).join(''):qs?'<li class="empty">Ningún cliente con «'+esc(qs)+'».</li>':emptyMsg('Aún no hay créditos saldados','Aquí aparecen los créditos que ya terminaron de pagar.')}
   $('#lCobros').classList.toggle('off',cbModo==='sal');$('#lSal').classList.toggle('off',cbModo!=='sal');
   requestAnimationFrame(()=>{if(tab==='cobros'&&mode!=='cargando'&&$('#ov').hidden&&cobY>0&&Math.abs(scrollY-cobY)>40)scrollTo(0,cobY)});
+  {const pend=salPend();$('#envSal').hidden=!(pend.length&&cbModo==='hoy'&&mode!=='cargando'&&miRol()!=='cobra');$('#envN').textContent='('+pend.length+')'}
   $('#lCobros').innerHTML=mode==='cargando'?'<li class="empty">Cargando…</li>':qc&&!actQ.length?'<li class="empty">Ningún cliente con «'+esc(qc)+'».</li>':actQ.length?actQ.map(x=>rowVenta(x.v,x.c)).join(''):vs.length?emptyMsg('Nadie te debe nada','Todos los préstamos están pagados.'):emptyMsg('Aún no hay préstamos','Agrega tu primer cliente y su préstamo, como harías en una tarjeta de papel.','nuevaVenta','+ Nuevo préstamo');
   const q=$('#q').value.trim().normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   const cs=Object.values(S.clientes).filter(c=>rutaOk(c.ruta)).filter(c=>!q||String(c.nombre).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().includes(q)||String(c.tel||'').includes(q)||String(c.ced||'').includes(q)).sort(byName);
@@ -950,6 +961,13 @@ ${id?`<label class="chk"><input type="checkbox" name="activo"${c.inactivo?'':' c
 function avisoAct(cid,onNo){const n=Object.values(S.ventas).filter(v=>v.clienteId===cid).filter(v=>{const c=calc(v);return !c.pagada&&!c.refi}).length;if(!n)return;
   const d=document.createElement('div');d.className='avz';d.setAttribute('role','dialog');d.innerHTML=`<div class="avzb"><h3>Cliente</h3><p>El cliente seleccionado posee ${n>1?n+' créditos activos':'un crédito activo'}. ¿Desea continuar?</p><div class="avzr"><button type="button" class="btn ghost" data-r="no">Cancelar</button><button type="button" class="btn" data-r="si">Aceptar</button></div></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;e.stopPropagation();d.remove();if(b.dataset.r==='no'&&onNo)onNo()});document.body.appendChild(d)}
+function salPend(){const t=today();const vs=new Set();Object.values(S.abonos).forEach(a=>{if(!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===t&&!a.waEnv&&S.ventas[a.ventaId]&&enRuta(cliA(a)))vs.add(a.ventaId)});return [...vs].filter(id=>telWa(S.clientes[S.ventas[id].clienteId]||{}))}
+let colaSal=null;
+function salMsg(v){const c=calc(v),cl=S.clientes[v.clienteId]||{},abH=c.ab.filter(a=>!a.anulado&&(a.tipo||'abono')==='abono'&&a.fecha===today()),m=abH.reduce((x,a)=>x+(+a.monto||0),0);return {abH,t:telWa(cl),msg:`${pNom(cl)?pNom(cl)+' ':''}${fd(today())} abono ${sn(m)} saldo ${sn(c.saldo)}`}}
+function enviarSal(id){const v=S.ventas[id];if(!v)return;const r=salMsg(v);if(!r.t)return toast('Ese cliente no tiene celular guardado.');const ts=Date.now();r.abH.filter(a=>!a.waEnv).forEach(a=>put('abonos',{...a,waEnv:ts,waPor:yo||'',waPorNombre:(yoU()||{}).nombre||''}));abrirWa('https://wa.me/'+r.t+'?text='+encodeURIComponent(r.msg))}
+function sigSal(){if(!colaSal)return;colaSal.cola=colaSal.cola.filter(id=>salPend().includes(id));const id=colaSal.cola[0];if(!id){colaSal=null;close();toast('Listo, todos los saldos enviados ✓');render();return}
+  const v=S.ventas[id],cl=S.clientes[v.clienteId]||{},n=colaSal.total-colaSal.cola.length+1;
+  sheet(`<h2>Enviar saldos</h2><p class="mute">${n} de ${colaSal.total}</p><div class="envNx"><span class="nm">${esc(cl.nombre||'')}</span><pre class="msg">${esc(salMsg(v).msg)}</pre></div><button class="btn wa big" data-act="envSig" data-id="${esc(id)}">Enviar a ${esc(String(cl.nombre||'').replace(/[ .]+$/,''))}</button><div class="row"><button class="btn ghost" data-act="envSalta" data-id="${esc(id)}">Saltar</button><button class="btn ghost" data-act="envFin">Terminar</button></div>`)}
 function formVenta(cid){const cs=Object.values(S.clientes).filter(c=>c.id===cid||(!c.inactivo&&rutaOk(c.ruta))).sort(byName);
   if(!cs.length){afterCli=true;return formCli()}
   const t=today();let tipo='prestamo';try{tipo=localStorage.getItem(LK+'-tipo')||'prestamo'}catch(e){}
@@ -1146,7 +1164,7 @@ ${ab.length?`<ul class="list">${ab.map(a=>{const cl=S.clientes[cliA(a)]||{nombre
 <form class="frm" data-form="borrarCta" data-id="${esc(id)}" novalidate><label>Para confirmar, escribe el nombre de la cuenta: <b>${esc(c.nombre||'')}</b><input name="conf" autocomplete="off" autocapitalize="none"></label><p class="err" id="err" hidden></p><button class="btn big warn">Borrar todo</button></form>`)},
   delCuenta:(id,b)=>{if(armed(b,'Toca otra vez para borrar')){del('cuentas',id);close()}},usuario:id=>formUsuario(id),
   delUsuario:(id,b)=>{if(id===yo)return;if(armed(b,'Toca otra vez para borrar')){del('usuarios',id);close()}},
-  anular:id=>formAnular(id),
+  anular:id=>formAnular(id),envSal:()=>{const p=salPend();if(!p.length)return toast('No hay saldos por enviar.');colaSal={cola:p,total:p.length};sigSal()},envSig:id=>{enviarSal(id);colaSal&&(colaSal.cola=colaSal.cola.filter(x=>x!==id));setTimeout(()=>{if(colaSal)sigSal()},400)},envSalta:id=>{if(!colaSal)return;colaSal.cola=colaSal.cola.filter(x=>x!==id);colaSal.cola.push(id);if(colaSal.cola.length===1&&colaSal.cola[0]===id){colaSal=null;close();return}sigSal()},envFin:()=>{colaSal=null;close()},waSal:id=>enviarSal(id),
   dia:x=>{rDia=addI(rDia||today(),'diario',+x);if(rDia>=today())rDia=null;renderResumen()},
   selRuta:id=>{setRuta(id);ir('cobros')},nuevaRuta:()=>formRuta(),editRuta:id=>formRuta(id),
   delRuta:(id,b)=>{if(Object.values(S.clientes).some(c=>c.ruta===id))return toast('Esta ruta tiene clientes.');if(armed(b,'Toca otra vez para borrar')){if(ruta===id)setRuta('');del('rutas',id);close()}},
