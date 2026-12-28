@@ -525,7 +525,7 @@ function render(){
 const ordDe=c=>{const o=+((c||{}).orden);return isFinite(o)&&(c||{}).orden!==undefined&&(c||{}).orden!==null&&(c||{}).orden!==''?o:null};
 const cmpOrd=(a,b)=>{const x=ordDe(a),y=ordDe(b);return x!==null&&y!==null?x-y:x!==null?-1:y!==null?1:0};
 function cliOrden(){return Object.values(S.clientes).filter(c=>rutaOk(c.ruta)&&!c.inactivo).sort((a,b)=>cmpOrd(a,b)||byName(a,b))}
-let soloV='';let ordSucio=false,cbModo='hoy',cobY=0;const qMem={hoy:'',sal:''},qAb={hoy:false,sal:false},yMem={hoy:0,sal:0};addEventListener('scroll',()=>{if(tab==='cobros'&&$('#ov').hidden&&!document.hidden)cobY=scrollY},{passive:true});let arr=null,mapaL=null,mapaG=null,leafP=null;
+let soloV='',hojaCli='';let ordSucio=false,cbModo='hoy',cobY=0;const qMem={hoy:'',sal:''},qAb={hoy:false,sal:false},yMem={hoy:0,sal:0};addEventListener('scroll',()=>{if(tab==='cobros'&&$('#ov').hidden&&!document.hidden)cobY=scrollY},{passive:true});let arr=null,mapaL=null,mapaG=null,leafP=null;
 function renderOrden(){if(arr||ordSucio)return;const cs=cliOrden();
   $('#lOrden').innerHTML=cs.length?cs.map((c,i)=>`<li data-cid="${esc(c.id)}"><span class="n">${i+1}</span><span class="t"><b>${esc(c.nombre)}</b><span>${esc([c.dir,c.gps?'📍':''].filter(Boolean).join(' · ')||'Sin dirección')}</span></span><span class="g" aria-label="Arrastrar"><svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg></span></li>`).join(''):'<li class="mute">Aún no hay clientes.</li>';
   if(tab==='rutas')pintarMapa(cs)}
@@ -732,13 +732,15 @@ const mailOk=m=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
 const usuarios=()=>Object.values(S.usuarios).filter(u=>u&&u.email);
 const porCorreo=m=>S.usuarios[m]||null;
 let lkMode='';
-function guardarPos(){if(!unlocked)return;try{sessionStorage.setItem('mp-pos',JSON.stringify({nid:typeof NID!=='undefined'?NID:'',cta,tab,cb:cbModo,y:Math.round(scrollY)}))}catch(e){}}
-addEventListener('pagehide',guardarPos);document.addEventListener('visibilitychange',()=>{if(document.hidden)guardarPos()});
+function guardarPos(){if(!unlocked)return;try{const ov=!$('#ov').hidden&&hojaCli,v=x=>{const e=$(x);return e?e.value:''};const P=JSON.stringify({nid:typeof NID!=='undefined'?NID:'',cta,tab,cb:cbModo,y:Math.round(ov?(cobY||scrollY):scrollY),cli:ov?hojaCli:'',solo:ov?soloV:'',ovY:ov?Math.round($('#ov .sheet').scrollTop):0,qOn:document.body.classList.contains('cbQ'),qCob:v('#qCob'),q:v('#q'),qc:v('#qc'),ts:Date.now()});sessionStorage.setItem('mp-pos',P);localStorage.setItem(LK+'-pos',P)}catch(e){}}
+const POS_MAX=Infinity;let ocultoDesde=0;addEventListener('pagehide',guardarPos);document.addEventListener('visibilitychange',()=>{if(document.hidden){ocultoDesde=Date.now();guardarPos();return}if(ocultoDesde&&Date.now()-ocultoDesde>POS_MAX&&unlocked){ocultoDesde=0;try{if(!$('#ov').hidden)close();['#qCob','#q','#qc'].forEach(x=>{const e=$(x);if(e)e.value=''});document.body.classList.remove('cbQ');qMem.hoy=qMem.sal='';qAb.hoy=qAb.sal=false;cobY=0;ir('menu');render();scrollTo(0,0)}catch(e){}}ocultoDesde=0});
 function entrar(){unlocked=true;lkMode='';$('#lock').hidden=true;cta='';ruta='';rebuild();if(location.hash&&location.hash!=='#menu')history.replaceState(null,'','#menu');showTab();render();
-  let pos=null;try{pos=JSON.parse(sessionStorage.getItem('mp-pos')||'null')}catch(e){}
+  let pos=null;try{pos=JSON.parse(sessionStorage.getItem('mp-pos')||'null');if(!pos)pos=JSON.parse(localStorage.getItem(LK+'-pos')||'null');if(pos&&!(Date.now()-(pos.ts||0)<POS_MAX))pos=null}catch(e){}
   if(pos&&pos.cta&&(pos.nid===(typeof NID!=='undefined'?NID:''))&&misCuentas().some(c=>c.id===pos.cta)){abrirCuenta(pos.cta);if(pos.cb==='sal'){cbModo='sal';document.body.classList.add('cbSal')}
+    try{if(pos.qCob){$('#qCob').value=pos.qCob}if(pos.qOn||pos.qCob)document.body.classList.add('cbQ');if(pos.q)$('#q').value=pos.q;if(pos.qc)$('#qc').value=pos.qc}catch(e){}
     if(pos.tab&&pos.tab!=='menu'&&TABS.includes(pos.tab)&&!((NOGO[(yoU()||{}).rol]||[]).includes(pos.tab)))ir(pos.tab);render();
-    if(pos.y>0){if(pos.tab==='cobros')cobY=pos.y;setTimeout(()=>scrollTo(0,pos.y),60)}}}
+    if(pos.y>0){if(pos.tab==='cobros')cobY=pos.y;setTimeout(()=>scrollTo(0,pos.y),60)}
+    if(pos.cli){let n=0;const t=setInterval(()=>{n++;if(!unlocked||!$('#ov').hidden||n>40){clearInterval(t);return}if(mode!=='cargando'&&S.clientes[pos.cli]){clearInterval(t);if(pos.y>0)scrollTo(0,pos.y);soloV=pos.solo&&S.ventas[pos.solo]?pos.solo:'';verCli(pos.cli);if(pos.ovY)setTimeout(()=>{$('#ov .sheet').scrollTop=pos.ovY},60)}},250)}}}
 function checkLock(){document.body.dataset.rol=unlocked?miRol():'';document.body.classList.toggle('super',esSuper());document.body.classList.toggle('multi',MEMB.length>1);
   if(unlocked){const u=yoU();if(!u)return;if(u.rol==='cobra'&&u.ruta&&S.rutas[u.ruta]&&ruta!==u.ruta){ruta=u.ruta;setTimeout(render,0)}
     $('#quien').textContent='Sesión de '+u.nombre+' · '+ROL[u.rol];renderHome()}}
@@ -882,8 +884,8 @@ function showTab(){tab=TABS.includes(location.hash.slice(1))?location.hash.slice
   $('#cTit').textContent=tab==='menu'?((F.cuentas[cta]||{}).nombre||appNom()):TIT[tab];if(tab==='permisos')renderPermisos();if(tab==='config')renderConf();if(tab==='rutas'&&unlocked)renderOrden();$('#volver').textContent=tab==='menu'||(tab==='trabajadores'&&!cta)?'‹ Mis cuentas':'‹ Inicio';if(unlocked)renderHome()}
 
 /* --- hoja --- */
-function sheet(h,fn=null){live=fn;$('#sc').innerHTML=h;$('#ov').hidden=false;const f=$('#sc input:not([type=hidden]),#sc select');if(f&&!fn&&matchMedia('(min-width:700px)').matches)f.focus()}
-function close(){$('#ov').hidden=true;live=null;soloV='';afterCli=false;if(tab==='cobros'&&cobY>0){const y=cobY;requestAnimationFrame(()=>{if(Math.abs(scrollY-y)>40)scrollTo(0,y)})}}
+function sheet(h,fn=null){hojaCli='';live=fn;$('#sc').innerHTML=h;$('#ov').hidden=false;const f=$('#sc input:not([type=hidden]),#sc select');if(f&&!fn&&matchMedia('(min-width:700px)').matches)f.focus()}
+function close(){$('#ov').hidden=true;live=null;soloV='';hojaCli='';afterCli=false;if(tab==='cobros'&&cobY>0){const y=cobY;requestAnimationFrame(()=>{if(Math.abs(scrollY-y)>40)scrollTo(0,y)})}}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
 
 function conPais(t){t=String(t||'').replace(/\D/g,'');if(t.length<7)return'';const k=CONF.pais||'593';if(t.startsWith('00'))return t.slice(2);if(t.startsWith('0'))return k+t.slice(1);if(t.startsWith(k)&&t.length>k.length+7)return t;if(t.length<=10)return k+t;return t}
@@ -928,7 +930,7 @@ ${v.codeudor&&S.codeudores[v.codeudor]?`<div class="small">Codeudor: ${esc(S.cod
   sheet(`<div class="hd"><button class="avb" data-act="perfil" data-id="${esc(id)}" aria-label="Contactar a ${esc(cl.nombre)}">${avE(cl,estCli(id),1)}</button><h2>${esc(cl.nombre)}</h2></div><div class="mute">${esc([cl.ced?'C.I. '+cl.ced:'',cl.tel,cl.tel2,cl.dir,cl.dir2?'Negocio: '+cl.dir2:'',cl.ruta&&nomRuta(cl.ruta)?'Ruta '+nomRuta(cl.ruta):''].filter(Boolean).join(' · ')||'Sin teléfono ni dirección')}${cl.inactivo?' · <b class="tag">Inactivo</b>':''}</div>${cl.nota?`<p>${esc(cl.nota)}</p>`:''}
 <p class="total">${solo?'Debe en esta tarjeta':'Debe en total'} <b>${money(solo?totS:tot)}</b></p>
 <div class="row">${wa?`<a class="btn wa" href="${esc(wa)}" target="_blank" rel="noopener">Recordar por WhatsApp</a>`:''}<button class="btn" data-act="nuevaVenta" data-id="${esc(id)}">Nuevo préstamo</button><button class="btn ghost" data-act="editCli" data-id="${esc(id)}">Editar datos</button><button class="btn ghost" data-act="gpsCli" data-id="${esc(id)}">${cl.gps?'Actualizar ubicación':'Guardar ubicación'}</button></div>${cl.gps?`<p class="mute small" style="margin:-4px 0 10px">📍 Ubicación guardada el ${esc(fd(cl.gps.fecha||''))}${cl.gps.por?' por '+esc(cl.gps.por):''} · <a href="${esc(mapaCli(cl))}" target="_blank" rel="noopener" style="color:#3fd39a">Ver en el mapa</a></p>`:''}
-${cards||'<p class="mute">Este cliente aún no tiene préstamos.</p>'}${vs.length?'':`<button class="btn ghost" data-act="delCli" data-id="${esc(id)}">Borrar cliente</button>`}`,()=>verCli(id));
+${cards||'<p class="mute">Este cliente aún no tiene préstamos.</p>'}${vs.length?'':`<button class="btn ghost" data-act="delCli" data-id="${esc(id)}">Borrar cliente</button>`}`,()=>verCli(id));hojaCli=id;
 }
 function cedOk(c){if(!/^\d{10}$/.test(c))return false;const pr=+c.slice(0,2);if(!((pr>=1&&pr<=24)||pr===30)||+c[2]>5)return false;let t=0;for(let i=0;i<9;i++){let d=+c[i]*(i%2?1:2);if(d>9)d-=9;t+=d}return (10-t%10)%10===+c[9]}
 let fotoTmp;
