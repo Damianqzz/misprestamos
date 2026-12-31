@@ -194,11 +194,12 @@ input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;appeara
 .sxw.cm>input{padding-right:48px!important}
 .mic{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px!important;height:44px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%;background:none;color:#8696a0;cursor:pointer;display:grid;place-items:center}
 .mic svg{width:22px!important;height:22px!important;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.sxw.on .mic{display:none!important}
+.sxw.on .mic:not(.oye){display:none!important}
 .mic.oye{background:#ef5350!important;color:#fff!important}
 @media(prefers-reduced-motion:no-preference){.mic.oye{animation:oye 1.1s ease-in-out infinite}@keyframes oye{50%{box-shadow:0 0 0 7px rgb(239 83 80/.25)}}}
 .sxx{display:none!important;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:36px!important;height:36px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:50%;background:none!important;color:#8696a0!important;cursor:pointer;place-items:center}
 .sxw.on .sxx{display:grid!important}
+.sxw.cm.esc .sxx{display:none!important}
 .sxx svg{width:20px!important;height:20px!important;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;padding:0!important;background:none!important}
 .avz{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px}
 .avzb{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 22px 18px;max-width:420px;width:100%;animation:up .18s ease-out}
@@ -1270,13 +1271,14 @@ document.addEventListener('change',e=>{const i=e.target.closest('[data-perm]');i
 /* --- buscar por voz: de lo que se oyó, escoge lo que más se parece a un cliente --- */
 {const nv=t=>String(t||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
   const dist=(a,b)=>{let p=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]};
-  window.vozCliente=alts=>{const os=alts.map(nv).filter(Boolean);if(!os.length)return '';
+  window.vozCliente=(alts,vivo)=>{const os=alts.map(nv).filter(Boolean);if(!os.length)return vivo?null:'';
     const ns=Object.values(S.clientes).map(c=>({cr:String(c.nombre||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase(),ps:nv(c.nombre).split(' ').filter(Boolean),tel:String(c.tel||''),ced:String(c.ced||'')}));
-    for(const o of os){if(ns.some(n=>n.cr.includes(o)))return o;const d=o.replace(/\s/g,'');if(/^\d{3,}$/.test(d)&&ns.some(n=>n.tel.includes(d)||n.ced.includes(d)))return d}
+    const sal=t=>vivo?{t,n:ns.filter(n=>n.cr.includes(t)||n.tel.includes(t)||n.ced.includes(t)).length}:t;
+    for(const o of os){if(ns.some(n=>n.cr.includes(o)))return sal(o);const d=o.replace(/\s/g,'');if(/^\d{3,}$/.test(d)&&ns.some(n=>n.tel.includes(d)||n.ced.includes(d)))return sal(d)}
     let mej=null;for(const o of os){const ws=o.split(' ');for(const n of ns){if(!n.ps.length)continue;let sum=0;const us=[];
       for(const w of ws){let b=1,bp='';for(const q of n.ps){const x=dist(w,q)/Math.max(w.length,q.length);if(x<b){b=x;bp=q}}sum+=b;us.push(bp)}
       const pt=sum/ws.length;if(pt<=.34&&(!mej||pt<mej.pt))mej={pt,t:ws.length===1?us[0]:n.cr.replace(/[\s.]+$/,'')}}}
-    return mej?mej.t:os[0]}}
+    return mej?sal(mej.t):vivo?null:os[0]}}
 /* --- deslizar para volver --- */
 {let sx=0,sy=0,dx=0,t0=0,on=false,go=false,izq=false,pag=false,raf=0,W0=360,els=[];const enCob=()=>tab==='cobros'&&$('#ov').hidden&&$('#gOv').hidden;const pgT=()=>$('#pgT'),pgW=()=>$('#pgr').offsetWidth||innerWidth;
   const capas=()=>!$('#gOv').hidden?[$('.gpan')]:!$('#ov').hidden?[$('.sheet')]:(unlocked&&$('#home').hidden&&$('#lock').hidden&&!(document.body.classList.contains('unacta')&&tab==='menu'))?[$('.top'),$('main')]:[];
@@ -1319,12 +1321,18 @@ const pon=t=>{i.value=t;i.dispatchEvent(new Event('input',{bubbles:true}))};
 m.addEventListener('pointerdown',e=>e.preventDefault());
 m.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(rec){rec.stop();return}
 if(!navigator.onLine){aviso('Para buscar por voz necesitas internet. Escribe el nombre.');return}
-const r=rec=new SR();let oyo=false,err=false;r.lang='es-EC';r.interimResults=false;r.continuous=false;r.maxAlternatives=5;
-const fin=()=>{if(rec===r)rec=null;m.classList.remove('oye');m.setAttribute('aria-label','Buscar por voz');i.placeholder=ph};
-r.onresult=ev=>{oyo=true;fin();if(!i.isConnected)return;const t=window.vozCliente([...ev.results[0]].map(x=>x.transcript));if(t)pon(t)};
-r.onerror=ev=>{err=true;fin();if(ev.error==='aborted')return;aviso(ev.error==='not-allowed'||ev.error==='service-not-allowed'?'Falta el permiso del micrófono. Actívalo en los ajustes del navegador.':ev.error==='no-speech'?'No se oyó nada. Toca el micrófono y di el nombre.':ev.error==='audio-capture'?'No se encontró un micrófono.':ev.error==='network'?'No se pudo buscar por voz. Revisa tu conexión.':'No se pudo buscar por voz. Escribe el nombre.')};
-r.onend=()=>{fin();if(!oyo&&!err)aviso('No te entendí. Intenta otra vez.')};
-m.classList.add('oye');m.setAttribute('aria-label','Dejar de escuchar');i.placeholder='Di el nombre…';
+const r=rec=new SR();let oyo=false,err=false,listo=false,tq=0,ult='';r.lang='es-EC';r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
+const viva=()=>i.isConnected&&(i.id!=='qCob'||document.body.classList.contains('cbQ'));
+const fin=()=>{clearTimeout(tq);if(rec===r)rec=null;w.classList.remove('esc');m.classList.remove('oye');m.setAttribute('aria-label','Buscar por voz');i.placeholder=ph};
+const ya=()=>{listo=true;fin();try{r.abort()}catch(x){}};
+/* busca mientras hablas: si ya hay un solo cliente, termina casi enseguida; si hay varios, espera un poco por si dices el apellido */
+r.onresult=ev=>{if(listo)return;oyo=true;if(!viva()){ya();return}const R=ev.results[ev.results.length-1],as=[...R].map(x=>x.transcript);
+if(R.isFinal){const t=window.vozCliente(as);ya();if(t&&t!==i.value)pon(t);return}
+const c=window.vozCliente(as,true),k=as.join('|');if(c&&c.t.length>1&&c.t!==i.value)pon(c.t);
+if(k!==ult){ult=k;clearTimeout(tq);if(c&&c.t.length>2)tq=setTimeout(ya,c.n===1?450:1000)}};
+r.onerror=ev=>{if(listo)return;err=true;fin();if(ev.error==='aborted')return;aviso(ev.error==='not-allowed'||ev.error==='service-not-allowed'?'Falta el permiso del micrófono. Actívalo en los ajustes del navegador.':ev.error==='no-speech'?'No se oyó nada. Toca el micrófono y di el nombre.':ev.error==='audio-capture'?'No se encontró un micrófono.':ev.error==='network'?'No se pudo buscar por voz. Revisa tu conexión.':'No se pudo buscar por voz. Escribe el nombre.')};
+r.onend=()=>{if(listo)return;fin();if(!oyo&&!err)aviso('No te entendí. Intenta otra vez.')};
+w.classList.add('esc');m.classList.add('oye');m.setAttribute('aria-label','Dejar de escuchar');if(i.value)pon('');i.placeholder='Di el nombre…';
 try{r.start()}catch(x){err=true;fin();aviso('No se pudo usar el micrófono.')}})}
 function sx(i){if(!i._sx){i._sx=1;const w=document.createElement('span');w.className='sxw';i.parentNode.insertBefore(w,i);w.appendChild(i);const b=document.createElement('button');b.type='button';b.className='sxx';b.setAttribute('aria-label','Borrar lo escrito');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';w.appendChild(b);if(SR&&VOZ.includes(i.id))micro(i,w);
 i._up=()=>w.classList.toggle('on',!!i.value);i.addEventListener('input',i._up);
